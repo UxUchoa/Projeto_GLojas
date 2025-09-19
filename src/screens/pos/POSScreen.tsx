@@ -1,0 +1,1000 @@
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
+  TextInput,
+  Alert,
+  Modal,
+  Image,
+  ScrollView,
+} from 'react-native';
+import { useDispatch, useSelector } from 'react-redux';
+import { Ionicons } from '@expo/vector-icons';
+import { AppDispatch, RootState } from '../../store';
+import { fetchProducts, updateStock } from '../../store/slices/productSlice';
+import { addToCart, removeFromCart, updateCartItem, createSale, clearCart } from '../../store/slices/saleSlice';
+import { Product, PaymentMethod, CartItem } from '../../types';
+import { useTheme } from '../../context/ThemeContext';
+import { PAYMENT_METHODS } from '../../constants/paymentMethods';
+import uuid from 'react-native-uuid';
+
+const POSScreen: React.FC = () => {
+  const dispatch = useDispatch<AppDispatch>();
+  const { products } = useSelector((state: RootState) => state.products);
+  const { cart } = useSelector((state: RootState) => state.sales);
+  const { user } = useSelector((state: RootState) => state.auth);
+  const { theme } = useTheme();
+  
+  const [searchText, setSearchText] = useState('');
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod['type']>('dinheiro');
+  const [discount, setDiscount] = useState(0);
+  const [amountReceived, setAmountReceived] = useState('');
+
+  useEffect(() => {
+    dispatch(fetchProducts());
+  }, [dispatch]);
+
+  // Função auxiliar para obter o estoque atual de um produto
+  const getCurrentStock = (productId: string): number => {
+    const product = products.find(p => p.id === productId);
+    return product ? product.stock : 0;
+  };
+
+  // Função auxiliar para verificar se há estoque suficiente
+  const hasEnoughStock = (productId: string, requestedQuantity: number): boolean => {
+    const currentStock = getCurrentStock(productId);
+    const quantityInCart = cart
+      .filter(item => item.product.id === productId)
+      .reduce((total, item) => total + item.quantity, 0);
+    
+    return currentStock >= (quantityInCart + requestedQuantity);
+  };
+
+  // Calcular troco
+  const calculateChange = (): number => {
+    const total = calculateTotal();
+    const received = parseFloat(amountReceived) || 0;
+    return received - total;
+  };
+
+  const filteredProducts = products.filter(product =>
+    product.name.toLowerCase().includes(searchText.toLowerCase()) ||
+    product.sku.toLowerCase().includes(searchText.toLowerCase())
+  );
+
+  const handleAddToCart = (product: Product) => {
+    // Verificar se há estoque suficiente usando estoque atualizado
+    if (!hasEnoughStock(product.id, 1)) {
+      const currentStock = getCurrentStock(product.id);
+      const quantityInCart = cart
+        .filter(item => item.product.id === product.id)
+        .reduce((total, item) => total + item.quantity, 0);
+      
+      Alert.alert(
+        'Estoque Insuficiente', 
+        `Não é possível adicionar mais unidades.\nEstoque disponível: ${currentStock}\nJá no carrinho: ${quantityInCart}`
+      );
+      return;
+    }
+    
+    // Usar produto atualizado do estado atual
+    const updatedProduct = products.find(p => p.id === product.id) || product;
+    
+    const cartItem: CartItem = {
+      id: uuid.v4() as string,
+      product: updatedProduct,
+      quantity: 1,
+      unitPrice: updatedProduct.price,
+      total: updatedProduct.price,
+    };
+    dispatch(addToCart(cartItem));
+  };
+
+  const handleUpdateQuantity = (itemId: string, quantity: number) => {
+    if (quantity <= 0) {
+      dispatch(removeFromCart(itemId));
+      return;
+    }
+    
+    // Encontrar o item no carrinho
+    const cartItem = cart.find(item => item.id === itemId);
+    if (!cartItem) return;
+    
+    // Verificar estoque usando dados atualizados
+    const currentStock = getCurrentStock(cartItem.product.id);
+    const otherItemsQuantity = cart
+      .filter(item => item.product.id === cartItem.product.id && item.id !== itemId)
+      .reduce((total, item) => total + item.quantity, 0);
+    
+    if (quantity + otherItemsQuantity > currentStock) {
+      Alert.alert(
+        'Estoque Insuficiente', 
+        `Quantidade solicitada (${quantity}) excede o estoque disponível.\nEstoque atual: ${currentStock}\nOutros itens no carrinho: ${otherItemsQuantity}`
+      );
+      return;
+    }
+    
+    dispatch(updateCartItem({ id: itemId, quantity }));
+  };
+
+  const calculateTotal = () => {
+    const subtotal = cart.reduce((sum, item) => sum + item.total, 0);
+    return subtotal - discount;
+  };
+
+  const handleProcessSale = async () => {
+    if (cart.length === 0) {
+      Alert.alert('Carrinho Vazio', 'Adicione produtos ao carrinho antes de finalizar a venda.');
+      return;
+    }
+
+    if (!user) {
+      Alert.alert('Erro', 'Usuário não autenticado.');
+      return;
+    }
+
+    console.log('🛒 Estado do carrinho antes da venda:', cart);
+    console.log('👤 Dados do usuário:', user);
+    console.log('💳 Método de pagamento:', paymentMethod);
+
+    // Verificar se é pagamento em dinheiro e se o valor recebido é suficiente
+    if (paymentMethod === 'dinheiro') {
+      const total = calculateTotal();
+      const received = parseFloat(amountReceived) || 0;
+      
+      if (received < total) {
+        Alert.alert(
+          'Valor Insuficiente', 
+          `O valor recebido (R$ ${received.toFixed(2)}) é menor que o total da venda (R$ ${total.toFixed(2)}).`
+        );
+        return;
+      }
+    }
+
+    // Converter CartItem para SaleItem
+    const saleItems = cart.map(cartItem => {
+      console.log('🔄 Convertendo item do carrinho:', cartItem);
+      return {
+        id: cartItem.id,
+        product: cartItem.product,
+        variation: cartItem.variation,
+        quantity: cartItem.quantity,
+        unitPrice: cartItem.unitPrice,
+        total: cartItem.total,
+        status: 'entregue' as const,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+    });
+
+    const saleData = {
+      items: saleItems,
+      seller: user,
+      total: calculateTotal(),
+      discount,
+      paymentMethod: { type: paymentMethod },
+      status: 'completed' as const,
+      receiptSent: false,
+    };
+
+    console.log('📋 Dados completos da venda a serem enviados:', saleData);
+
+    try {
+      console.log('🚀 Enviando venda para o backend...');
+      await dispatch(createSale(saleData)).unwrap();
+      
+      // Atualizar estoque localmente para cada produto vendido (mais eficiente)
+      cart.forEach(cartItem => {
+        const newStock = cartItem.product.stock - cartItem.quantity;
+        dispatch(updateStock({ 
+          productId: cartItem.product.id, 
+          quantity: newStock 
+        }));
+      });
+      
+      // Limpar carrinho primeiro, depois mostrar alerta
+      dispatch(clearCart());
+      
+      // Mostrar troco se for pagamento em dinheiro
+      const alertMessage = paymentMethod === 'dinheiro' 
+        ? `Venda realizada com sucesso!\n\nTroco: R$ ${calculateChange().toFixed(2)}`
+        : 'Venda realizada com sucesso! O estoque foi atualizado automaticamente.';
+      
+      Alert.alert(
+        'Sucesso', 
+        alertMessage,
+        [
+          {
+            text: 'OK',
+            onPress: () => {
+              setShowPaymentModal(false);
+              setDiscount(0);
+              setAmountReceived('');
+            }
+          }
+        ]
+      );
+    } catch (error: any) {
+      console.error('💥 Erro ao processar venda:', error);
+      
+      // Tratar diferentes tipos de erro
+      let errorMessage = 'Erro ao processar a venda.';
+      
+      if (typeof error === 'string') {
+        errorMessage = error;
+      } else if (error?.message) {
+        errorMessage = error.message;
+      }
+      
+      // Alertas específicos para diferentes tipos de erro
+      if (errorMessage.includes('Estoque insuficiente')) {
+        Alert.alert(
+          'Estoque Insuficiente', 
+          errorMessage,
+          [
+            {
+              text: 'OK',
+              onPress: () => {
+                // Recarregar produtos para atualizar estoque exibido
+                dispatch(fetchProducts());
+              }
+            }
+          ]
+        );
+      } else {
+        Alert.alert('Erro', `${errorMessage}\n\nVerifique os logs do console para mais detalhes.`);
+      }
+    }
+  };
+
+  // Estilos com tema
+  const styles = StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.backgroundPrimary,
+      padding: 10,
+    },
+    searchContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.backgroundCard,
+      borderRadius: 8,
+      paddingHorizontal: 10,
+      marginBottom: 10,
+      elevation: 1,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.1,
+      shadowRadius: 2,
+    },
+    searchIcon: {
+      marginRight: 10,
+    },
+    searchInput: {
+      flex: 1,
+      height: 45,
+      fontSize: 16,
+      color: theme.textPrimary,
+    },
+    productList: {
+      paddingBottom: 220,
+    },
+    productCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.backgroundCard,
+      borderRadius: 8,
+      padding: 15,
+      marginBottom: 10,
+      elevation: 1,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.1,
+      shadowRadius: 2,
+    },
+    productImage: {
+      width: 80,
+      height: 80,
+      borderRadius: 8,
+      marginRight: 15,
+    },
+    productInfo: {
+      flex: 1,
+    },
+    productName: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+    },
+    productSku: {
+      fontSize: 14,
+      color: theme.textSecondary,
+      marginVertical: 4,
+    },
+    productStock: {
+      fontSize: 14,
+      color: theme.textSecondary,
+    },
+    productPriceContainer: {
+      alignItems: 'center',
+      marginLeft: 10,
+    },
+    productPrice: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: theme.actionPrimary,
+      marginBottom: 5,
+    },
+    cartContainer: {
+      position: 'absolute',
+      bottom: 0,
+      left: 0,
+      right: 0,
+      height: 220,
+      backgroundColor: theme.backgroundCard,
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 20,
+      padding: 15,
+      elevation: 1,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: -3 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+    },
+    cartTitle: {
+      fontSize: 20,
+      fontWeight: 'bold',
+      marginBottom: 10,
+      color: theme.textPrimary,
+      elevation: 1,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.1,
+      shadowRadius: 2,
+    },
+    cartList: {
+      flex: 1,
+    },
+    emptyCartText: {
+      textAlign: 'center',
+      color: theme.textSecondary,
+      marginTop: 20,
+      fontSize: 16,
+    },
+    cartSummary: {
+      borderTopWidth: 1,
+      borderTopColor: theme.separatorColor,
+      paddingTop: 10,
+    },
+    totalRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginBottom: 10,
+    },
+    totalText: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+    },
+    actionButtons: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+    },
+    clearButton: {
+      backgroundColor: theme.feedbackAlert,
+      paddingVertical: 12,
+      borderRadius: 8,
+      alignItems: 'center',
+      flex: 1,
+      marginRight: 10,
+    },
+    clearButtonText: {
+      color: '#FFF',
+      fontWeight: 'bold',
+      fontSize: 16,
+    },
+    checkoutButton: {
+      backgroundColor: theme.actionPrimary,
+      paddingVertical: 12,
+      borderRadius: 8,
+      alignItems: 'center',
+      flex: 2,
+    },
+    checkoutButtonText: {
+      color: '#FFF',
+      fontWeight: 'bold',
+      fontSize: 16,
+    },
+    disabledButton: {
+      backgroundColor: theme.textSecondary,
+    },
+    cartItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.separatorColor,
+    },
+    cartItemInfo: {
+      flex: 1,
+    },
+    cartItemName: {
+      fontSize: 16,
+      color: theme.textPrimary,
+    },
+    cartItemPrice: {
+      fontSize: 14,
+      color: theme.textSecondary,
+    },
+    quantityControls: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginHorizontal: 10,
+    },
+    quantityText: {
+      fontSize: 16,
+      marginHorizontal: 15,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+    },
+    cartItemTotal: {
+      fontSize: 16,
+      fontWeight: 'bold',
+      minWidth: 70,
+      textAlign: 'right',
+      color: theme.textPrimary,
+    },
+    modalContainer: {
+      flex: 1,
+      backgroundColor: theme.backgroundPrimary,
+    },
+    modalHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: 20,
+      paddingTop: 20,
+      paddingBottom: 16,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.separatorColor,
+    },
+    modalTitle: {
+      fontSize: 24,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
+    },
+    paymentForm: {
+      flex: 1,
+    },
+    sectionTitle: {
+      fontSize: 18,
+      fontWeight: '600',
+      color: theme.textPrimary,
+      marginTop: 20,
+      marginBottom: 10,
+    },
+    paymentMethods: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+    },
+    paymentMethodButton: {
+      backgroundColor: theme.backgroundCard,
+      borderWidth: 1,
+      borderColor: theme.borderColor,
+      borderRadius: 8,
+      paddingVertical: 12,
+      marginBottom: 10,
+      alignItems: 'center',
+      width: '48%',
+    },
+    paymentMethodSelected: {
+      backgroundColor: theme.actionPrimary,
+      borderColor: theme.actionPrimary,
+    },
+    paymentMethodText: {
+      fontSize: 16,
+      color: theme.textPrimary,
+    },
+    paymentMethodTextSelected: {
+      color: '#FFF',
+      fontWeight: 'bold',
+    },
+    input: {
+      backgroundColor: theme.backgroundCard,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: theme.borderColor,
+      padding: 15,
+      fontSize: 16,
+      color: theme.textPrimary,
+    },
+    finalTotal: {
+      marginTop: 30,
+      marginBottom: 20,
+      alignItems: 'center',
+      backgroundColor: theme.backgroundCard,
+      borderRadius: 12,
+      padding: 20,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+      elevation: 1,
+    },
+    finalTotalText: {
+      fontSize: 24,
+      fontWeight: 'bold',
+      color: theme.actionPrimary,
+    },
+    confirmButton: {
+      backgroundColor: '#10b981',
+      borderRadius: 12,
+      paddingVertical: 18,
+      paddingHorizontal: 24,
+      alignItems: 'center',
+      justifyContent: 'center',
+      shadowColor: '#10b981',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.3,
+      shadowRadius: 8,
+      elevation: 1,
+      minHeight: 56,
+    },
+    confirmButtonText: {
+      color: '#fff',
+      fontSize: 18,
+      fontWeight: 'bold',
+      letterSpacing: 0.5,
+    },
+    // Estilos para calculadora de troco - VERSÃO MELHORADA
+    changeSection: {
+      backgroundColor: '#f8f9ff',
+      borderRadius: 16,
+      padding: 20,
+      marginTop: 20,
+      marginHorizontal: 4,
+      borderWidth: 1,
+      borderColor: '#e8ecf7',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.1,
+      shadowRadius: 8,
+      elevation: 1,
+    },
+    changeSectionTitle: {
+      fontSize: 20,
+      fontWeight: 'bold',
+      color: '#2563eb',
+      marginBottom: 20,
+      textAlign: 'center',
+      letterSpacing: 0.5,
+    },
+    changeInputContainer: {
+      marginBottom: 20,
+    },
+    changeLabel: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: '#374151',
+      marginBottom: 12,
+      textAlign: 'center',
+    },
+    changeInput: {
+      backgroundColor: '#fff',
+      borderRadius: 12,
+      borderWidth: 2,
+      borderColor: '#3b82f6',
+      padding: 18,
+      fontSize: 24,
+      color: '#1f2937',
+      fontWeight: 'bold',
+      textAlign: 'center',
+      minHeight: 60,
+      shadowColor: '#3b82f6',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+      elevation: 1,
+    },
+    changeResultContainer: {
+      backgroundColor: '#fff',
+      borderRadius: 12,
+      padding: 18,
+      marginTop: 16,
+      borderWidth: 1,
+      borderColor: '#e5e7eb',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.05,
+      shadowRadius: 4,
+      elevation: 1,
+    },
+    changeResultRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    changeResultLabel: {
+      fontSize: 18,
+      fontWeight: '600',
+      color: '#6b7280',
+      display: 'flex',
+      alignItems: 'center',
+    },
+    changeResultValue: {
+      fontSize: 28,
+      fontWeight: 'bold',
+      color: '#10b981',
+    },
+    changeResultNegative: {
+      color: '#ef4444',
+    },
+    changeStatusIndicator: {
+      paddingVertical: 6,
+      paddingHorizontal: 12,
+      borderRadius: 20,
+      marginTop: 8,
+      alignSelf: 'center',
+    },
+    changeStatusPositive: {
+      backgroundColor: '#d1fae5',
+    },
+    changeStatusNegative: {
+      backgroundColor: '#fee2e2',
+    },
+    changeStatusText: {
+      fontSize: 12,
+      fontWeight: '600',
+      textAlign: 'center',
+    },
+    changeStatusTextPositive: {
+      color: '#065f46',
+    },
+    changeStatusTextNegative: {
+      color: '#991b1b',
+    },
+    quickAmountButtons: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      marginTop: 16,
+      gap: 8,
+    },
+    quickAmountButton: {
+      backgroundColor: '#fff',
+      borderWidth: 2,
+      borderColor: '#e5e7eb',
+      borderRadius: 10,
+      paddingVertical: 12,
+      paddingHorizontal: 8,
+      marginBottom: 8,
+      width: '23%',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: 44,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.05,
+      shadowRadius: 2,
+      elevation: 1,
+    },
+    quickAmountButtonActive: {
+      borderColor: '#3b82f6',
+      backgroundColor: '#eff6ff',
+    },
+    quickAmountText: {
+      fontSize: 13,
+      color: '#374151',
+      fontWeight: 'bold',
+    },
+    quickAmountTextActive: {
+      color: '#1d4ed8',
+    },
+    quickAmountButtonsHeader: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: '#6b7280',
+      marginBottom: 8,
+      textAlign: 'center',
+    },
+    totalDisplayContainer: {
+      backgroundColor: '#1f2937',
+      borderRadius: 12,
+      padding: 16,
+      marginTop: 16,
+      alignItems: 'center',
+    },
+    totalDisplayLabel: {
+      fontSize: 14,
+      color: '#9ca3af',
+      marginBottom: 4,
+    },
+    totalDisplayValue: {
+      fontSize: 24,
+      fontWeight: 'bold',
+      color: '#fff',
+    },
+    scrollContainer: {
+      flex: 1,
+    },
+    scrollContent: {
+      paddingHorizontal: 20,
+      paddingBottom: 20,
+    },
+    bottomButtonContainer: {
+      paddingHorizontal: 20,
+      paddingVertical: 16,
+      backgroundColor: theme.backgroundPrimary,
+      borderTopWidth: 1,
+      borderTopColor: theme.separatorColor,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: -2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+      elevation: 1,
+    },
+  });
+
+  const renderProduct = ({ item }: { item: Product }) => (
+    <TouchableOpacity style={styles.productCard} onPress={() => handleAddToCart(item)}>
+      <Image 
+        source={{ uri: item.images.length > 0 ? item.images[0] : 'https://via.placeholder.com/80' }} 
+        style={styles.productImage} 
+      />
+      <View style={styles.productInfo}>
+        <Text style={styles.productName}>{item.name}</Text>
+        <Text style={styles.productSku}>SKU: {item.sku}</Text>
+        <Text style={styles.productStock}>Estoque: {item.stock}</Text>
+      </View>
+      <View style={styles.productPriceContainer}>
+        <Text style={styles.productPrice}>R$ {item.price.toFixed(2)}</Text>
+        <Ionicons name="add-circle" size={32} color={theme.actionPrimary} />
+      </View>
+    </TouchableOpacity>
+  );
+
+  const renderCartItem = ({ item }: { item: CartItem }) => (
+    <View style={styles.cartItem}>
+      <View style={styles.cartItemInfo}>
+        <Text style={styles.cartItemName}>{item.product.name}</Text>
+        <Text style={styles.cartItemPrice}>R$ {item.unitPrice.toFixed(2)}</Text>
+      </View>
+      <View style={styles.quantityControls}>
+        <TouchableOpacity onPress={() => handleUpdateQuantity(item.id, item.quantity - 1)}>
+          <Ionicons name="remove-circle" size={24} color={theme.feedbackAlert} />
+        </TouchableOpacity>
+        <Text style={styles.quantityText}>{item.quantity}</Text>
+        <TouchableOpacity onPress={() => handleUpdateQuantity(item.id, item.quantity + 1)}>
+          <Ionicons name="add-circle" size={24} color={theme.feedbackSuccess} />
+        </TouchableOpacity>
+      </View>
+      <Text style={styles.cartItemTotal}>R$ {item.total.toFixed(2)}</Text>
+    </View>
+  );
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.searchContainer}>
+        <Ionicons name="search" size={20} color={theme.textSecondary} style={styles.searchIcon} />
+        <TextInput
+          style={styles.searchInput}
+                      placeholder="Buscar produtos..."
+            placeholderTextColor={theme.textSecondary}
+          value={searchText}
+          onChangeText={setSearchText}
+        />
+      </View>
+      <FlatList
+        data={filteredProducts}
+        renderItem={renderProduct}
+        keyExtractor={(item) => item.id}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.productList}
+      />
+      
+      <View style={styles.cartContainer}>
+        <Text style={styles.cartTitle}>Carrinho</Text>
+        <FlatList
+          data={cart}
+          renderItem={renderCartItem}
+          keyExtractor={(item) => item.id}
+          style={styles.cartList}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={<Text style={styles.emptyCartText}>O carrinho está vazio.</Text>}
+        />
+        
+        <View style={styles.cartSummary}>
+          <View style={styles.totalRow}>
+            <Text style={styles.totalText}>Total: R$ {calculateTotal().toFixed(2)}</Text>
+          </View>
+          
+          <View style={styles.actionButtons}>
+            <TouchableOpacity
+              style={styles.clearButton}
+              onPress={() => dispatch(clearCart())}
+            >
+              <Text style={styles.clearButtonText}>Limpar</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity
+              style={[styles.checkoutButton, cart.length === 0 && styles.disabledButton]}
+              onPress={() => setShowPaymentModal(true)}
+              disabled={cart.length === 0}
+            >
+              <Text style={styles.checkoutButtonText}>Finalizar</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+
+      {/* Modal de Pagamento */}
+      <Modal
+        visible={showPaymentModal}
+        animationType="slide"
+        presentationStyle="pageSheet"
+      >
+        <View style={styles.modalContainer}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>Finalizar Venda</Text>
+            <TouchableOpacity onPress={() => setShowPaymentModal(false)}>
+              <Ionicons name="close" size={24} color={theme.textSecondary} />
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView 
+            style={styles.scrollContainer}
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View style={styles.paymentForm}>
+              <Text style={styles.sectionTitle}>Forma de Pagamento</Text>
+              <View style={styles.paymentMethods}>
+                {PAYMENT_METHODS.map((method) => (
+                  <TouchableOpacity
+                    key={method.key}
+                    style={[
+                      styles.paymentMethodButton,
+                      paymentMethod === method.key && styles.paymentMethodSelected,
+                    ]}
+                    onPress={() => {
+                      setPaymentMethod(method.key as PaymentMethod['type']);
+                      // Limpar valor recebido ao trocar método de pagamento
+                      if (method.key !== 'dinheiro') {
+                        setAmountReceived('');
+                      }
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.paymentMethodText,
+                        paymentMethod === method.key && styles.paymentMethodTextSelected,
+                      ]}
+                    >
+                      {method.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text style={styles.sectionTitle}>Desconto (R$)</Text>
+              <TextInput
+                style={styles.input}
+                value={discount.toString()}
+                onChangeText={(text) => setDiscount(parseFloat(text) || 0)}
+                placeholder="0,00"
+                placeholderTextColor={theme.textSecondary}
+                keyboardType="numeric"
+              />
+
+              {/* Calculadora de Troco - só aparece para pagamento em dinheiro */}
+              {paymentMethod === 'dinheiro' && (
+                <View style={styles.changeSection}>
+                  <Text style={styles.changeSectionTitle}>💰 Calculadora de Troco</Text>
+                  
+                  {/* Total da Venda */}
+                  <View style={styles.totalDisplayContainer}>
+                    <Text style={styles.totalDisplayLabel}>Total da Venda</Text>
+                    <Text style={styles.totalDisplayValue}>R$ {calculateTotal().toFixed(2)}</Text>
+                  </View>
+                  
+                  <View style={styles.changeInputContainer}>
+                    <Text style={styles.changeLabel}>💵 Valor Recebido do Cliente</Text>
+                    <TextInput
+                      style={styles.changeInput}
+                      value={amountReceived}
+                      onChangeText={setAmountReceived}
+                      placeholder="R$ 0,00"
+                      placeholderTextColor="#9ca3af"
+                      keyboardType="numeric"
+                    />
+                    
+                    {/* Botões de valores rápidos */}
+                    <Text style={styles.quickAmountButtonsHeader}>⚡ Valores Rápidos</Text>
+                    <View style={styles.quickAmountButtons}>
+                      {[
+                        { label: 'Exato', value: calculateTotal() },
+                        { label: `R$ ${Math.ceil(calculateTotal() / 10) * 10}`, value: Math.ceil(calculateTotal() / 10) * 10 },
+                        { label: `R$ ${Math.ceil(calculateTotal() / 20) * 20}`, value: Math.ceil(calculateTotal() / 20) * 20 },
+                        { label: `R$ ${Math.ceil(calculateTotal() / 50) * 50}`, value: Math.ceil(calculateTotal() / 50) * 50 },
+                      ].map((item, index) => {
+                        const isActive = parseFloat(amountReceived) === item.value;
+                        return (
+                          <TouchableOpacity
+                            key={index}
+                            style={[
+                              styles.quickAmountButton,
+                              isActive && styles.quickAmountButtonActive
+                            ]}
+                            onPress={() => setAmountReceived(item.value.toFixed(2))}
+                          >
+                            <Text style={[
+                              styles.quickAmountText,
+                              isActive && styles.quickAmountTextActive
+                            ]}>
+                              {item.label}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                  {/* Resultado do Troco */}
+                  <View style={styles.changeResultContainer}>
+                    <View style={styles.changeResultRow}>
+                      <Text style={styles.changeResultLabel}>
+                        🔄 Troco a Devolver:
+                      </Text>
+                      <Text style={[
+                        styles.changeResultValue,
+                        calculateChange() < 0 && styles.changeResultNegative
+                      ]}>
+                        R$ {Math.abs(calculateChange()).toFixed(2)}
+                      </Text>
+                    </View>
+                    
+                    {/* Indicador de Status */}
+                    <View style={[
+                      styles.changeStatusIndicator,
+                      calculateChange() >= 0 ? styles.changeStatusPositive : styles.changeStatusNegative
+                    ]}>
+                      <Text style={[
+                        styles.changeStatusText,
+                        calculateChange() >= 0 ? styles.changeStatusTextPositive : styles.changeStatusTextNegative
+                      ]}>
+                        {calculateChange() >= 0 ? '✅ Valor Suficiente' : '❌ Valor Insuficiente'}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+              )}
+
+              <View style={styles.finalTotal}>
+                <Text style={styles.finalTotalText}>
+                  Total Final: R$ {calculateTotal().toFixed(2)}
+                </Text>
+              </View>
+            </View>
+          </ScrollView>
+
+          {/* Botão fixo na parte inferior */}
+          <View style={styles.bottomButtonContainer}>
+            <TouchableOpacity style={styles.confirmButton} onPress={handleProcessSale}>
+              <Text style={styles.confirmButtonText}>
+                {paymentMethod === 'dinheiro' ? 'Confirmar e Calcular Troco' : 'Confirmar Venda'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    </View>
+      );
+  };
+
+export default POSScreen; 
