@@ -16,10 +16,15 @@ const testAPIConnection = async () => {
   for (const url of API_URLS) {
     try {
       console.log(`Testando conexão com: ${url}`);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+
       const response = await fetch(`${url}/`, {
         method: 'GET',
-        timeout: 5000
+        signal: controller.signal
       });
+
+      clearTimeout(timeoutId);
       if (response.ok) {
         API_BASE_URL = url;
         console.log(`✅ Conexão estabelecida com: ${url}`);
@@ -59,7 +64,6 @@ export const apiRequest = async (endpoint: string, options: RequestInit = {}) =>
       // Adiciona token JWT se existir
       ...(token && { 'Authorization': `Bearer ${token}` }),
     },
-    timeout: 10000, // 10 segundos de timeout
   };
 
   try {
@@ -71,7 +75,16 @@ export const apiRequest = async (endpoint: string, options: RequestInit = {}) =>
       console.log(`📤 Dados enviados:`, JSON.parse(options.body as string));
     }
 
-    const response = await fetch(url, { ...defaultOptions, ...options });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+    const response = await fetch(url, {
+      ...defaultOptions,
+      ...options,
+      signal: options.signal || controller.signal
+    });
+
+    clearTimeout(timeoutId);
 
     if (!response.ok) {
       let errorMessage = `${response.status} ${response.statusText}`;

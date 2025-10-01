@@ -131,6 +131,9 @@ const InventoryScreen: React.FC = () => {
           </View>
         </View>
 
+        {/* Divisória antes da seção de estoque */}
+        <View style={styles.divider} />
+
         <View style={styles.stockInfo}>
           <View style={styles.stockQuantity}>
             <Text style={styles.stockLabel}>Estoque:</Text>
@@ -353,6 +356,12 @@ const InventoryScreen: React.FC = () => {
       fontSize: 16,
       fontWeight: 'bold',
       color: theme.colorSuccess,
+    },
+    divider: {
+      height: 2,
+      backgroundColor: theme.separatorColor,
+      marginVertical: 12,
+      borderRadius: 1,
     },
     stockInfo: {
       flexDirection: 'row',
