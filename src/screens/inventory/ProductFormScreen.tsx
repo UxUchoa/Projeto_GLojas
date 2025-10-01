@@ -12,7 +12,8 @@ import {
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useRoute, useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../../components/Icon';
+import IconButton from '../../components/IconButton';
 import { AppDispatch, RootState } from '../../store';
 import { createProduct, updateProduct } from '../../store/slices/productSlice';
 import { Product, ProductVariation } from '../../types';
@@ -187,12 +188,12 @@ const ProductFormScreen: React.FC = () => {
         </Text>
         <Text style={styles.variationValue}>{variation.value}</Text>
       </View>
-      <TouchableOpacity
-        style={styles.removeButton}
+      <IconButton
+        icon="pi-times"
+        variant="danger"
+        size="medium"
         onPress={() => removeVariation(variation.id)}
-      >
-        <Ionicons name="close-circle" size={20} color="#FF3B30" />
-      </TouchableOpacity>
+      />
     </View>
   );
 
@@ -406,16 +407,19 @@ const ProductFormScreen: React.FC = () => {
     cancelButton: {
       flex: 1,
       paddingVertical: 16,
-      borderWidth: 2,
-      borderColor: theme.borderColor,
       borderRadius: 8,
       marginRight: 8,
-      backgroundColor: 'transparent',
+      backgroundColor: theme.feedbackAlert,
+      elevation: 1,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.1,
+      shadowRadius: 2,
     },
     cancelButtonText: {
       textAlign: 'center',
       fontSize: 16,
-      color: theme.textPrimary,
+      color: '#FFFFFF',
       fontWeight: '600',
     },
     saveButton: {
@@ -445,7 +449,7 @@ const ProductFormScreen: React.FC = () => {
                 <Image source={{ uri: imageUri }} style={styles.productImage} />
               ) : (
                 <View style={styles.imagePlaceholder}>
-                  <Ionicons name="camera" size={40} color={theme.textSecondary} />
+                  <Icon name="pi-camera" size={40} color={theme.textSecondary} />
                   <Text style={styles.imagePickerText}>Selecionar Imagem</Text>
                 </View>
               )}
@@ -589,9 +593,12 @@ const ProductFormScreen: React.FC = () => {
                     placeholder="Ex: Azul, M, Básico"
                     placeholderTextColor={theme.textSecondary}
                   />
-                  <TouchableOpacity style={styles.addVariationButton} onPress={addVariation}>
-                    <Ionicons name="add" size={20} color="#fff" />
-                  </TouchableOpacity>
+                  <IconButton
+                    icon="pi-plus"
+                    variant="primary"
+                    size="medium"
+                    onPress={addVariation}
+                  />
                 </View>
               </View>
             </View>

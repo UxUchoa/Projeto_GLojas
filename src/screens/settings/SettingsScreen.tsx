@@ -12,7 +12,7 @@ import {
   SafeAreaView,
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../../components/Icon';
 import { AppDispatch, RootState } from '../../store';
 import { logout, updateUser } from '../../store/slices/authSlice';
 import { User } from '../../types';
@@ -22,14 +22,14 @@ const SettingsScreen: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
   const { user } = useSelector((state: RootState) => state.auth);
   const { theme, isDarkMode, toggleTheme } = useTheme();
-  
+
   const [showUserModal, setShowUserModal] = useState(false);
   const [showCompanyModal, setShowCompanyModal] = useState(false);
   const [userForm, setUserForm] = useState({
     name: user?.name || '',
     email: user?.email || '',
   });
-  
+
   const [companyData, setCompanyData] = useState({
     name: 'Minha Empresa',
     cnpj: '00.000.000/0001-00',
@@ -37,10 +37,8 @@ const SettingsScreen: React.FC = () => {
     phone: '(11) 99999-9999',
     email: 'contato@empresa.com',
   });
-  
+
   const [preferences, setPreferences] = useState({
-    notifications: true,
-    autoPrint: false,
     defaultPayment: 'dinheiro',
   });
 
@@ -50,8 +48,8 @@ const SettingsScreen: React.FC = () => {
       'Tem certeza que deseja sair do sistema?',
       [
         { text: 'Cancelar', style: 'cancel' },
-        { 
-          text: 'Sair', 
+        {
+          text: 'Sair',
           style: 'destructive',
           onPress: () => dispatch(logout())
         },
@@ -226,7 +224,7 @@ const SettingsScreen: React.FC = () => {
   });
 
   const renderSettingItem = (
-    icon: keyof typeof Ionicons.glyphMap,
+    icon: string,
     title: string,
     subtitle?: string,
     onPress?: () => void,
@@ -234,13 +232,13 @@ const SettingsScreen: React.FC = () => {
   ) => (
     <TouchableOpacity style={styles.settingItem} onPress={onPress}>
       <View style={styles.settingLeft}>
-        <Ionicons name={icon} size={24} color={theme.iconColor} style={styles.settingIcon} />
+        <Icon name={icon} size={24} color={theme.iconColor} style={styles.settingIcon} />
         <View>
           <Text style={styles.settingTitle}>{title}</Text>
           {subtitle && <Text style={styles.settingSubtitle}>{subtitle}</Text>}
         </View>
       </View>
-      {rightElement || <Ionicons name="chevron-forward" size={20} color={theme.textSecondary} />}
+      {rightElement || <Icon name="pi-chevron-right" size={20} color={theme.textSecondary} />}
     </TouchableOpacity>
   );
 
@@ -260,7 +258,7 @@ const SettingsScreen: React.FC = () => {
             <Text style={styles.modalSave}>Salvar</Text>
           </TouchableOpacity>
         </View>
-        
+
         <ScrollView style={styles.modalContent}>
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Nome</Text>
@@ -271,7 +269,7 @@ const SettingsScreen: React.FC = () => {
               placeholder="Digite seu nome"
             />
           </View>
-          
+
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>E-mail</Text>
             <TextInput
@@ -304,7 +302,7 @@ const SettingsScreen: React.FC = () => {
             <Text style={styles.modalSave}>Salvar</Text>
           </TouchableOpacity>
         </View>
-        
+
         <ScrollView style={styles.modalContent}>
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Nome da Empresa</Text>
@@ -315,7 +313,7 @@ const SettingsScreen: React.FC = () => {
               placeholder="Nome da empresa"
             />
           </View>
-          
+
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>CNPJ</Text>
             <TextInput
@@ -325,7 +323,7 @@ const SettingsScreen: React.FC = () => {
               placeholder="00.000.000/0001-00"
             />
           </View>
-          
+
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Endereço</Text>
             <TextInput
@@ -336,7 +334,7 @@ const SettingsScreen: React.FC = () => {
               multiline
             />
           </View>
-          
+
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Telefone</Text>
             <TextInput
@@ -347,7 +345,7 @@ const SettingsScreen: React.FC = () => {
               keyboardType="phone-pad"
             />
           </View>
-          
+
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>E-mail</Text>
             <TextInput
@@ -365,7 +363,7 @@ const SettingsScreen: React.FC = () => {
   );
 
   return (
-    <ScrollView 
+    <ScrollView
       style={styles.container}
       contentContainerStyle={styles.scrollContent}
     >
@@ -373,7 +371,7 @@ const SettingsScreen: React.FC = () => {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Perfil</Text>
         {renderSettingItem(
-          'person-circle-outline',
+          'pi-user',
           user?.name || 'Usuário',
           user?.email,
           () => setShowUserModal(true)
@@ -384,16 +382,10 @@ const SettingsScreen: React.FC = () => {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Empresa</Text>
         {renderSettingItem(
-          'business-outline',
+          'pi-briefcase',
           'Dados da Empresa',
           companyData.name,
           () => setShowCompanyModal(true)
-        )}
-        {renderSettingItem(
-          'receipt-outline',
-          'Configurar Impressora',
-          'Configurar impressora térmica',
-          () => Alert.alert('Em Desenvolvimento', 'Funcionalidade será implementada em breve')
         )}
       </View>
 
@@ -401,7 +393,7 @@ const SettingsScreen: React.FC = () => {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Preferências</Text>
         {renderSettingItem(
-          'moon-outline',
+          'pi-moon',
           'Modo Escuro',
           undefined,
           undefined,
@@ -412,45 +404,25 @@ const SettingsScreen: React.FC = () => {
             thumbColor={isDarkMode ? '#FFF' : '#f4f3f4'}
           />
         )}
-        {renderSettingItem(
-          'notifications-outline',
-          'Notificações',
-          'Receber notificações do sistema',
-          undefined,
-          <Switch
-            value={preferences.notifications}
-            onValueChange={(value) => setPreferences(prev => ({ ...prev, notifications: value }))}
-          />
-        )}
-        {renderSettingItem(
-          'print-outline',
-          'Impressão Automática',
-          'Imprimir recibos automaticamente',
-          undefined,
-          <Switch
-            value={preferences.autoPrint}
-            onValueChange={(value) => setPreferences(prev => ({ ...prev, autoPrint: value }))}
-          />
-        )}
       </View>
 
       {/* Seção do Sistema */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Sistema</Text>
         {renderSettingItem(
-          'information-circle-outline',
+          'pi-info-circle',
           'Sobre o App',
           'Versão 1.0.0',
           () => Alert.alert('POS Mobile', 'Sistema de Ponto de Venda\nVersão 1.0.0\n\nDesenvolvido para facilitar suas vendas.')
         )}
         {renderSettingItem(
-          'help-circle-outline',
+          'pi-question-circle',
           'Ajuda e Suporte',
           'Central de ajuda e FAQ',
           () => Alert.alert('Suporte', 'Para suporte, entre em contato pelo e-mail: suporte@pos.com')
         )}
         {renderSettingItem(
-          'cloud-upload-outline',
+          'pi-cloud-upload',
           'Backup de Dados',
           'Fazer backup dos dados',
           () => Alert.alert('Backup', 'Funcionalidade de backup será implementada em breve')
@@ -461,7 +433,7 @@ const SettingsScreen: React.FC = () => {
       <View style={styles.logoutSection}>
         <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
           <View style={styles.logoutContent}>
-            <Ionicons name="log-out-outline" size={24} color={theme.actionSecondary} style={styles.logoutIcon} />
+            <Icon name="pi-sign-out" size={24} color={theme.actionSecondary} style={styles.logoutIcon} />
             <Text style={styles.logoutText}>Sair do Sistema</Text>
           </View>
         </TouchableOpacity>

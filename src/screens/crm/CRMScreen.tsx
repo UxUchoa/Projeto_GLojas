@@ -11,18 +11,21 @@ import {
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../../components/Icon';
+import IconButton from '../../components/IconButton';
 import { useTheme } from '../../context/ThemeContext';
 import { AppDispatch, RootState } from '../../store';
 import { fetchSuppliers, deleteSupplier } from '../../store/slices/supplierSlice';
 import { Supplier } from '../../types';
+import { fontSize, fontWeight } from '../../styles/typography';
+import { spacing, borderRadius } from '../../styles/spacing';
 
 const CRMScreen: React.FC = () => {
   const navigation = useNavigation();
   const dispatch = useDispatch<AppDispatch>();
   const { theme } = useTheme();
   const { suppliers } = useSelector((state: RootState) => state.suppliers);
-  
+
   const [searchText, setSearchText] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
@@ -83,18 +86,18 @@ const CRMScreen: React.FC = () => {
             {item.cnpj && <Text style={styles.itemDetail}>CNPJ: {item.cnpj}</Text>}
           </View>
           <View style={styles.itemActions}>
-            <TouchableOpacity 
-              style={styles.actionButton}
+            <IconButton
+              icon="pi-pencil"
+              variant="primary"
+              size="large"
               onPress={() => handleEditSupplier(item)}
-            >
-              <Ionicons name="pencil" size={20} color={theme.actionPrimary} />
-            </TouchableOpacity>
-            <TouchableOpacity 
-              style={styles.actionButton}
+            />
+            <IconButton
+              icon="pi-trash"
+              variant="danger"
+              size="large"
               onPress={() => handleDeleteSupplier(item)}
-            >
-              <Ionicons name="trash" size={20} color={theme.colorDanger} />
-            </TouchableOpacity>
+            />
           </View>
         </View>
       </View>
@@ -126,8 +129,8 @@ const CRMScreen: React.FC = () => {
       backgroundColor: theme.actionPrimary,
     },
     tabText: {
-      fontSize: 16,
-      fontWeight: '600',
+      fontSize: fontSize.body.large,
+      fontWeight: fontWeight.semibold,
       color: theme.textSecondary,
     },
     activeTabText: {
@@ -146,8 +149,8 @@ const CRMScreen: React.FC = () => {
     },
     searchInput: {
       flex: 1,
-      paddingVertical: 12,
-      fontSize: 16,
+      paddingVertical: spacing.md,
+      fontSize: fontSize.body.large,
       color: theme.textPrimary,
     },
     addButton: {
@@ -161,9 +164,9 @@ const CRMScreen: React.FC = () => {
     },
     addButtonText: {
       color: '#fff',
-      fontSize: 16,
-      fontWeight: '600',
-      marginLeft: 8,
+      fontSize: fontSize.button.medium,
+      fontWeight: fontWeight.semibold,
+      marginLeft: spacing.sm,
     },
     statsContainer: {
       flexDirection: 'row',
@@ -176,24 +179,24 @@ const CRMScreen: React.FC = () => {
       alignItems: 'center',
     },
     statValue: {
-      fontSize: 24,
-      fontWeight: 'bold',
+      fontSize: fontSize.stat.value,
+      fontWeight: fontWeight.bold,
       color: theme.actionPrimary,
     },
     statLabel: {
-      fontSize: 12,
+      fontSize: fontSize.stat.label,
       color: theme.textSecondary,
       textAlign: 'center',
-      marginTop: 4,
+      marginTop: spacing.xs,
     },
     itemsList: {
       padding: 16,
     },
     itemCard: {
       backgroundColor: theme.backgroundCard,
-      borderRadius: 12,
-      padding: 16,
-      marginBottom: 12,
+      borderRadius: borderRadius.lg,
+      padding: spacing.lg,
+      marginBottom: spacing.md,
       shadowColor: theme.shadowColor,
       shadowOffset: {
         width: 0,
@@ -212,27 +215,36 @@ const CRMScreen: React.FC = () => {
       flex: 1,
     },
     itemName: {
-      fontSize: 18,
-      fontWeight: 'bold',
+      fontSize: fontSize.card.title,
+      fontWeight: fontWeight.bold,
       color: theme.textPrimary,
-      marginBottom: 4,
+      marginBottom: spacing.xs,
     },
     itemContact: {
-      fontSize: 14,
+      fontSize: fontSize.card.subtitle,
       color: theme.textSecondary,
       marginBottom: 2,
     },
     itemDetail: {
-      fontSize: 12,
+      fontSize: fontSize.card.caption,
       color: theme.textTertiary,
-      marginTop: 4,
+      marginTop: spacing.xs,
     },
     itemActions: {
       flexDirection: 'row',
+      gap: 8,
     },
     actionButton: {
-      padding: 8,
-      marginLeft: 8,
+      width: 48,
+      height: 48,
+      borderRadius: 12,
+      justifyContent: 'center',
+      alignItems: 'center',
+      elevation: 2,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.15,
+      shadowRadius: 3,
     },
     addressContainer: {
       marginTop: 12,
@@ -269,7 +281,7 @@ const CRMScreen: React.FC = () => {
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.searchContainer}>
-          <Ionicons name="search" size={20} color={theme.textSecondary} style={styles.searchIcon} />
+          <Icon name="pi-search" size={20} color={theme.textSecondary} style={styles.searchIcon} />
           <TextInput
             style={styles.searchInput}
             placeholder="Buscar fornecedores..."
@@ -278,9 +290,9 @@ const CRMScreen: React.FC = () => {
             onChangeText={setSearchText}
           />
         </View>
-        
+
         <TouchableOpacity style={styles.addButton} onPress={handleAddNew}>
-          <Ionicons name="add" size={24} color="#fff" />
+          <Icon name="pi-plus" size={24} color="#fff" />
           <Text style={styles.addButtonText}>Fornecedor</Text>
         </TouchableOpacity>
       </View>
@@ -315,7 +327,7 @@ const CRMScreen: React.FC = () => {
         }
         ListEmptyComponent={() => (
           <View style={styles.emptyContainer}>
-            <Ionicons name="people-outline" size={64} color={theme.textTertiary} />
+            <Icon name="pi-users" size={64} color={theme.textTertiary} outline />
             <Text style={styles.emptyText}>Nenhum fornecedor encontrado</Text>
             <Text style={styles.emptySubtext}>
               {searchText ? 'Tente ajustar sua busca' : 'Adicione seu primeiro fornecedor'}

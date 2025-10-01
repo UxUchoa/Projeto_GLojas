@@ -10,7 +10,7 @@ import {
   Share,
 } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../../components/Icon';
 import { useSelector, useDispatch } from 'react-redux';
 import { useTheme } from '../../context/ThemeContext';
 import { AppDispatch, RootState } from '../../store';
@@ -27,8 +27,8 @@ const SaleDetailsScreen: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
   const { theme } = useTheme();
   const { saleId } = route.params as { saleId: string };
-  
-  const sale = useSelector((state: RootState) => 
+
+  const sale = useSelector((state: RootState) =>
     state.sales.sales.find(s => s.id === saleId)
   );
 
@@ -268,10 +268,10 @@ const SaleDetailsScreen: React.FC = () => {
 
   const generateReceiptHTML = () => {
     const formattedDate = format(new Date(sale.createdAt), 'dd/MM/yyyy HH:mm:ss', { locale: ptBR });
-    const paymentMethod = typeof sale.paymentMethod === 'object' 
-      ? sale.paymentMethod.type 
+    const paymentMethod = typeof sale.paymentMethod === 'object'
+      ? sale.paymentMethod.type
       : sale.paymentMethod;
-    
+
     return `
       <html>
         <head>
@@ -419,16 +419,16 @@ ${sale.items.map(item => `• ${item.product.name} - ${item.quantity}x R$ ${item
 
 *Total:* R$ ${sale.total.toFixed(2)}
 
-*Pagamento:* ${typeof sale.paymentMethod === 'object' 
-        ? formatPaymentMethod(sale.paymentMethod.type) 
-        : formatPaymentMethod(sale.paymentMethod)}
+*Pagamento:* ${typeof sale.paymentMethod === 'object'
+          ? formatPaymentMethod(sale.paymentMethod.type)
+          : formatPaymentMethod(sale.paymentMethod)}
 
 Obrigado pela preferência! 🛍️
       `;
 
       const whatsappUrl = `whatsapp://send?text=${encodeURIComponent(message)}`;
       const canOpen = await Linking.canOpenURL(whatsappUrl);
-      
+
       if (canOpen) {
         await Linking.openURL(whatsappUrl);
       } else {
@@ -513,7 +513,7 @@ Obrigado pela preferência!
             <View style={styles.itemInfo}>
               <Text style={styles.itemName}>{item.product.name}</Text>
               {item.variation && (
-                <Text style={styles.itemVariation}>Variação: {item.variation}</Text>
+                <Text style={styles.itemVariation}>Variação: {item.variation.value}</Text>
               )}
               <Text style={styles.itemDetails}>
                 {item.quantity} x R$ {item.unitPrice.toFixed(2)}
@@ -530,19 +530,11 @@ Obrigado pela preferência!
         <View style={styles.paymentRow}>
           <Text style={styles.paymentLabel}>Método:</Text>
           <Text style={styles.paymentValue}>
-            {typeof sale.paymentMethod === 'object' 
-              ? formatPaymentMethod(sale.paymentMethod.type) 
+            {typeof sale.paymentMethod === 'object'
+              ? formatPaymentMethod(sale.paymentMethod.type)
               : formatPaymentMethod(sale.paymentMethod)}
           </Text>
         </View>
-        {sale.paymentMethod && typeof sale.paymentMethod === 'object' && sale.paymentMethod.type === 'card' && (
-          <View style={styles.paymentRow}>
-            <Text style={styles.paymentLabel}>Cartão:</Text>
-            <Text style={styles.paymentValue}>
-              **** **** **** {sale.paymentMethod.type.slice(-4)}
-            </Text>
-          </View>
-        )}
       </View>
 
       {/* Totais */}
@@ -571,14 +563,14 @@ Obrigado pela preferência!
       {/* Ações */}
       <View style={styles.actionsSection}>
         <Text style={styles.sectionTitle}>Ações</Text>
-        
+
         <TouchableOpacity style={styles.actionButton} onPress={handleSendReceipt}>
-          <Ionicons name="send" size={20} color={theme.actionPrimary} />
+          <Icon name="pi-send" size={20} color={theme.actionPrimary} />
           <Text style={styles.actionButtonText}>Enviar Recibo</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.actionButton} onPress={handlePrintReceipt}>
-          <Ionicons name="print" size={20} color={theme.actionPrimary} />
+          <Icon name="pi-print" size={20} color={theme.actionPrimary} />
           <Text style={styles.actionButtonText}>Imprimir</Text>
         </TouchableOpacity>
       </View>

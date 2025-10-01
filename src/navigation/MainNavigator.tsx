@@ -1,8 +1,9 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../components/Icon';
 import { createStackNavigator } from '@react-navigation/stack';
 import { useTheme } from '../context/ThemeContext';
+import { fontSize } from '../styles/typography';
 
 // Screens
 import POSScreen from '../screens/pos/POSScreen';
@@ -36,40 +37,46 @@ const Stack = createStackNavigator<RootStackParamList>();
 
 const MainTabs: React.FC = () => {
   const { theme } = useTheme();
-  
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         tabBarIcon: ({ focused, color, size }) => {
-          let iconName: keyof typeof Ionicons.glyphMap;
+          let iconName: string;
 
           switch (route.name) {
             case 'POS':
-              iconName = focused ? 'calculator' : 'calculator-outline';
+              iconName = 'pi-calculator';
               break;
             case 'Inventory':
-              iconName = focused ? 'cube' : 'cube-outline';
+              iconName = 'pi-box';
               break;
             case 'CRM':
-              iconName = focused ? 'people' : 'people-outline';
+              iconName = 'pi-users';
               break;
             case 'Financial':
-              iconName = focused ? 'analytics' : 'analytics-outline';
+              iconName = 'pi-chart-bar';
               break;
             case 'Settings':
-              iconName = focused ? 'settings' : 'settings-outline';
+              iconName = 'pi-cog';
               break;
             default:
-              iconName = 'help-outline';
+              iconName = 'pi-question-circle';
           }
 
-          return <Ionicons name={iconName} size={size} color={color} />;
+          return <Icon name={iconName} size={size} color={color} outline={!focused} />;
         },
         tabBarActiveTintColor: theme.actionPrimary,
         tabBarInactiveTintColor: theme.textSecondary,
         tabBarStyle: {
           backgroundColor: theme.backgroundCard,
           borderTopColor: theme.separatorColor,
+          height: 65,
+          paddingBottom: 8,
+        },
+        tabBarLabelStyle: {
+          fontSize: fontSize.body.small,
+          fontWeight: '500',
         },
         headerShown: true,
         headerStyle: {
@@ -80,6 +87,7 @@ const MainTabs: React.FC = () => {
         headerTitleStyle: {
           fontWeight: 'bold',
           color: theme.textPrimary,
+          fontSize: fontSize.title.medium,
         },
       })}
     >
@@ -87,7 +95,7 @@ const MainTabs: React.FC = () => {
         name="POS"
         component={POSScreen}
         options={{
-          title: 'Ponto de Venda',
+          title: 'PDV',
         }}
       />
       <Tab.Screen
@@ -101,7 +109,7 @@ const MainTabs: React.FC = () => {
         name="CRM"
         component={CRMScreen}
         options={{
-          title: 'Fornecedores',
+          title: 'Contatos',
         }}
       />
       <Tab.Screen
@@ -115,7 +123,7 @@ const MainTabs: React.FC = () => {
         name="Settings"
         component={SettingsScreen}
         options={{
-          title: 'Configurações',
+          title: 'Ajustes',
         }}
       />
     </Tab.Navigator>
@@ -124,7 +132,7 @@ const MainTabs: React.FC = () => {
 
 const MainNavigator: React.FC = () => {
   const { theme } = useTheme();
-  
+
   return (
     <Stack.Navigator
       screenOptions={{
@@ -136,6 +144,7 @@ const MainNavigator: React.FC = () => {
         headerTitleStyle: {
           color: theme.textPrimary,
           fontWeight: 'bold',
+          fontSize: fontSize.title.medium,
         },
         headerTintColor: theme.actionPrimary,
       }}

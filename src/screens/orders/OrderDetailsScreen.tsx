@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../../components/Icon';
 import { useTheme } from '../../context/ThemeContext';
 import { AppDispatch, RootState } from '../../store';
 import { updateOrderStatus } from '../../store/slices/orderSlice';
@@ -24,8 +24,8 @@ const OrderDetailsScreen: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
   const { theme } = useTheme();
   const { orderId } = route.params as { orderId: string };
-  
-  const order = useSelector((state: RootState) => 
+
+  const order = useSelector((state: RootState) =>
     state.orders.orders.find(o => o.id === orderId)
   );
 
@@ -35,9 +35,9 @@ const OrderDetailsScreen: React.FC = () => {
     return (
       <View style={styles.container}>
         <View style={styles.errorContainer}>
-          <Ionicons name="alert-circle" size={48} color={theme.colorDanger} />
+          <Icon name="pi-exclamation-circle" size={48} color={theme.colorDanger} />
           <Text style={styles.errorText}>Pedido não encontrado</Text>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.backButton}
             onPress={() => navigation.goBack()}
           >
@@ -54,8 +54,8 @@ const OrderDetailsScreen: React.FC = () => {
       `Deseja alterar o status do pedido para "${newStatus}"?`,
       [
         { text: 'Cancelar', style: 'cancel' },
-        { 
-          text: 'Confirmar', 
+        {
+          text: 'Confirmar',
           onPress: () => {
             dispatch(updateOrderStatus({ orderId: order.id, status: newStatus }));
             Alert.alert('Sucesso', 'Status do pedido atualizado!');
@@ -89,27 +89,27 @@ const OrderDetailsScreen: React.FC = () => {
 
   const getAvailableActions = () => {
     const actions = [];
-    
+
     switch (order.status) {
       case 'pendente':
         actions.push(
-          { label: 'Processar', status: 'processando' as const, color: theme.actionPrimary, icon: 'play' },
-          { label: 'Cancelar', status: 'cancelado' as const, color: theme.colorDanger, icon: 'close' }
+          { label: 'Processar', status: 'processando' as const, color: theme.actionPrimary, icon: 'pi-play' },
+          { label: 'Cancelar', status: 'cancelado' as const, color: theme.colorDanger, icon: 'pi-times' }
         );
         break;
       case 'processando':
         actions.push(
-          { label: 'Enviar', status: 'enviado' as const, color: '#5856D6', icon: 'send' },
-          { label: 'Cancelar', status: 'cancelado' as const, color: theme.colorDanger, icon: 'close' }
+          { label: 'Enviar', status: 'enviado' as const, color: '#5856D6', icon: 'pi-send' },
+          { label: 'Cancelar', status: 'cancelado' as const, color: theme.colorDanger, icon: 'pi-times' }
         );
         break;
       case 'enviado':
         actions.push(
-          { label: 'Marcar como Entregue', status: 'entregue' as const, color: theme.colorSuccess, icon: 'checkmark' }
+          { label: 'Marcar como Entregue', status: 'entregue' as const, color: theme.colorSuccess, icon: 'pi-check' }
         );
         break;
     }
-    
+
     return actions;
   };
 
@@ -419,7 +419,7 @@ const OrderDetailsScreen: React.FC = () => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Endereço de Entrega</Text>
           <View style={styles.addressContainer}>
-            <Ionicons name="location" size={20} color={theme.actionPrimary} style={styles.addressIcon} />
+            <Icon name="pi-map-marker" size={20} color={theme.actionPrimary} style={styles.addressIcon} />
             <View style={styles.addressDetails}>
               <Text style={styles.addressText}>
                 {order.deliveryAddress.street}, {order.deliveryAddress.number}
@@ -479,14 +479,14 @@ const OrderDetailsScreen: React.FC = () => {
         <Text style={styles.sectionTitle}>Informações de Data</Text>
         <View style={styles.dateContainer}>
           <View style={styles.dateRow}>
-            <Ionicons name="calendar" size={16} color={theme.textSecondary} />
+            <Icon name="pi-calendar" size={16} color={theme.textSecondary} />
             <Text style={styles.dateLabel}>Criado em:</Text>
             <Text style={styles.dateValue}>
               {format(new Date(order.createdAt), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
             </Text>
           </View>
           <View style={styles.dateRow}>
-            <Ionicons name="refresh" size={16} color={theme.textSecondary} />
+            <Icon name="pi-refresh" size={16} color={theme.textSecondary} />
             <Text style={styles.dateLabel}>Atualizado em:</Text>
             <Text style={styles.dateValue}>
               {format(new Date(order.updatedAt), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
@@ -506,7 +506,7 @@ const OrderDetailsScreen: React.FC = () => {
                 style={[styles.actionButton, { borderColor: action.color }]}
                 onPress={() => handleStatusUpdate(action.status)}
               >
-                <Ionicons name={action.icon as any} size={20} color={action.color} />
+                <Icon name={action.icon as any} size={20} color={action.color} />
                 <Text style={[styles.actionButtonText, { color: action.color }]}>
                   {action.label}
                 </Text>

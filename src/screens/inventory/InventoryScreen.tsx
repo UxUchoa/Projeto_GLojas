@@ -12,11 +12,14 @@ import {
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../../components/Icon';
+import IconButton from '../../components/IconButton';
 import { useTheme } from '../../context/ThemeContext';
 import { AppDispatch, RootState } from '../../store';
 import { fetchProducts, deleteProduct, setSelectedProduct } from '../../store/slices/productSlice';
 import { Product } from '../../types';
+import { fontSize, fontWeight } from '../../styles/typography';
+import { spacing, borderRadius, elevation } from '../../styles/spacing';
 
 const InventoryScreen: React.FC = () => {
   const navigation = useNavigation();
@@ -97,37 +100,37 @@ const InventoryScreen: React.FC = () => {
                 <Text style={styles.productCategory}>{item.category}</Text>
               </View>
               <View style={styles.productActions}>
-                <TouchableOpacity
-                  style={styles.actionButton}
+                <IconButton
+                  icon="pi-pencil"
+                  variant="primary"
+                  size="large"
                   onPress={() => handleEditProduct(item)}
-                >
-                  <Ionicons name="pencil" size={20} color={theme.actionPrimary} />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.actionButton}
+                />
+                <IconButton
+                  icon="pi-trash"
+                  variant="danger"
+                  size="large"
                   onPress={() => handleDeleteProduct(item)}
-                >
-                  <Ionicons name="trash" size={20} color={theme.colorDanger} />
-                </TouchableOpacity>
+                />
               </View>
             </View>
+          </View>
+        </View>
 
-            <View style={styles.productDetails}>
-              <View style={styles.priceInfo}>
-                <Text style={styles.priceLabel}>Preço de Venda:</Text>
-                <Text style={styles.priceValue}>R$ {item.price.toFixed(2)}</Text>
-              </View>
-              <View style={styles.priceInfo}>
-                <Text style={styles.priceLabel}>Preço de Custo:</Text>
-                <Text style={styles.priceValue}>R$ {item.cost.toFixed(2)}</Text>
-              </View>
-              <View style={styles.marginInfo}>
-                <Text style={styles.marginLabel}>Margem:</Text>
-                <Text style={styles.marginValue}>
-                  {(((item.price - item.cost) / item.cost) * 100).toFixed(1)}%
-                </Text>
-              </View>
-            </View>
+        <View style={styles.productDetails}>
+          <View style={styles.priceColumn}>
+            <Text style={styles.priceLabel} numberOfLines={1}>Preço de venda</Text>
+            <Text style={styles.priceValue} numberOfLines={1}>R$ {item.price.toFixed(2)}</Text>
+          </View>
+          <View style={styles.priceColumn}>
+            <Text style={styles.priceLabel} numberOfLines={1}>Preço de Custo</Text>
+            <Text style={styles.priceValue} numberOfLines={1}>R$ {item.cost.toFixed(2)}</Text>
+          </View>
+          <View style={styles.priceColumn}>
+            <Text style={styles.priceLabel} numberOfLines={1}>Margem</Text>
+            <Text style={styles.marginValue} numberOfLines={1}>
+              {(((item.price - item.cost) / item.cost) * 100).toFixed(1)}%
+            </Text>
           </View>
         </View>
 
@@ -263,31 +266,24 @@ const InventoryScreen: React.FC = () => {
       marginTop: 4,
     },
     productsList: {
-      padding: 16,
+      padding: spacing.lg,
     },
     productCard: {
       backgroundColor: theme.backgroundCard,
-      borderRadius: 12,
-      padding: 16,
-      marginBottom: 12,
-      shadowColor: theme.shadowColor,
-      shadowOffset: {
-        width: 0,
-        height: 2,
-      },
-      shadowOpacity: 0.1,
-      shadowRadius: 3.84,
-      elevation: 1,
+      borderRadius: borderRadius.lg,
+      padding: spacing.lg,
+      marginBottom: spacing.md,
+      ...elevation.md,
     },
     productInfoContainer: {
       flexDirection: 'row',
-      marginBottom: 12,
+      marginBottom: spacing.lg,
     },
     productImage: {
       width: 80,
       height: 80,
-      borderRadius: 8,
-      marginRight: 16,
+      borderRadius: borderRadius.md,
+      marginRight: spacing.lg,
       backgroundColor: '#f0f0f0',
     },
     productTextInfo: {
@@ -297,70 +293,58 @@ const InventoryScreen: React.FC = () => {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'flex-start',
-      marginBottom: 12,
+      marginBottom: spacing.md,
     },
     productBasicInfo: {
       flex: 1,
     },
     productName: {
-      fontSize: 18,
-      fontWeight: 'bold',
+      fontSize: fontSize.card.title,
+      fontWeight: fontWeight.bold,
       color: theme.textPrimary,
-      marginBottom: 4,
+      marginBottom: spacing.xs,
     },
     productSku: {
-      fontSize: 14,
+      fontSize: fontSize.card.subtitle,
       color: theme.textSecondary,
       marginBottom: 2,
     },
     productCategory: {
-      fontSize: 12,
+      fontSize: fontSize.card.caption,
       color: theme.actionPrimary,
-      fontWeight: '600',
+      fontWeight: fontWeight.semibold,
     },
     productActions: {
       flexDirection: 'row',
-    },
-    actionButton: {
-      padding: 8,
-      marginLeft: 8,
+      gap: spacing.sm,
     },
     productDetails: {
       flexDirection: 'row',
       justifyContent: 'space-between',
-      marginBottom: 12,
+      marginBottom: spacing.md,
     },
-    priceInfo: {
+    priceColumn: {
       flex: 1,
     },
     priceLabel: {
-      fontSize: 12,
+      fontSize: fontSize.body.small,
       color: theme.textSecondary,
-      marginBottom: 2,
+      marginBottom: spacing.xs,
     },
     priceValue: {
-      fontSize: 16,
-      fontWeight: 'bold',
+      fontSize: fontSize.body.medium,
+      fontWeight: fontWeight.bold,
       color: theme.textPrimary,
     },
-    marginInfo: {
-      flex: 1,
-      alignItems: 'flex-end',
-    },
-    marginLabel: {
-      fontSize: 12,
-      color: theme.textSecondary,
-      marginBottom: 2,
-    },
     marginValue: {
-      fontSize: 16,
-      fontWeight: 'bold',
+      fontSize: fontSize.body.medium,
+      fontWeight: fontWeight.bold,
       color: theme.colorSuccess,
     },
     divider: {
       height: 2,
       backgroundColor: theme.separatorColor,
-      marginVertical: 12,
+      marginVertical: spacing.md,
       borderRadius: 1,
     },
     stockInfo: {
@@ -373,23 +357,23 @@ const InventoryScreen: React.FC = () => {
       flex: 1,
     },
     stockLabel: {
-      fontSize: 12,
+      fontSize: fontSize.body.small,
       color: theme.textSecondary,
       marginBottom: 2,
     },
     stockNumber: {
-      fontSize: 16,
-      fontWeight: 'bold',
+      fontSize: fontSize.body.large,
+      fontWeight: fontWeight.bold,
       color: theme.textPrimary,
     },
     stockStatus: {
-      paddingHorizontal: 12,
+      paddingHorizontal: spacing.md,
       paddingVertical: 6,
-      borderRadius: 12,
+      borderRadius: borderRadius.lg,
     },
     stockStatusText: {
-      fontSize: 12,
-      fontWeight: '600',
+      fontSize: fontSize.body.small,
+      fontWeight: fontWeight.semibold,
     },
     variationsInfo: {
       borderTopWidth: 1,
@@ -397,20 +381,20 @@ const InventoryScreen: React.FC = () => {
       paddingTop: 12,
     },
     variationsLabel: {
-      fontSize: 12,
+      fontSize: fontSize.body.small,
       color: theme.textSecondary,
-      marginBottom: 4,
+      marginBottom: spacing.xs,
     },
     variationsList: {
       flexDirection: 'row',
       flexWrap: 'wrap',
     },
     variationItem: {
-      fontSize: 14,
+      fontSize: fontSize.card.caption,
       color: theme.textPrimary,
     },
     moreVariations: {
-      fontSize: 14,
+      fontSize: fontSize.card.caption,
       color: theme.textSecondary,
       fontStyle: 'italic',
     },
@@ -438,7 +422,7 @@ const InventoryScreen: React.FC = () => {
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.searchContainer}>
-          <Ionicons name="search" size={20} color={theme.textSecondary} style={styles.searchIcon} />
+          <Icon name="pi-search" size={20} color={theme.textSecondary} style={styles.searchIcon} />
           <TextInput
             style={styles.searchInput}
             placeholder="Buscar produtos..."
@@ -449,7 +433,7 @@ const InventoryScreen: React.FC = () => {
         </View>
 
         <TouchableOpacity style={styles.addButton} onPress={handleAddProduct}>
-          <Ionicons name="add" size={24} color="#fff" />
+          <Icon name="pi-plus" size={24} color="#fff" />
           <Text style={styles.addButtonText}>Produto</Text>
         </TouchableOpacity>
       </View>
@@ -512,7 +496,7 @@ const InventoryScreen: React.FC = () => {
         }
         ListEmptyComponent={() => (
           <View style={styles.emptyContainer}>
-            <Ionicons name="cube-outline" size={64} color={theme.textTertiary} />
+            <Icon name="pi-box" size={64} color={theme.textTertiary} outline />
             <Text style={styles.emptyText}>Nenhum produto encontrado</Text>
             <Text style={styles.emptySubtext}>
               {searchText ? 'Tente ajustar sua busca' : 'Adicione seu primeiro produto'}

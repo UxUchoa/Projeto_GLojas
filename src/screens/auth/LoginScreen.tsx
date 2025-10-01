@@ -11,7 +11,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../../components/Icon';
 import { useTheme } from '../../context/ThemeContext';
 import { useDispatch } from 'react-redux';
 import { AppDispatch } from '../../store';
@@ -196,7 +196,7 @@ const LoginScreen: React.FC = () => {
           {/* Logo e Header */}
           <View style={styles.logoContainer}>
             <View style={styles.logo}>
-              <Ionicons name="business" size={40} color="#FFFFFF" />
+              <Icon name="pi-briefcase" size={40} color="#FFFFFF" />
             </View>
             <Text style={styles.heading}>Bem-vindo de Volta!</Text>
             <Text style={styles.subheading}>Entre na sua conta.</Text>

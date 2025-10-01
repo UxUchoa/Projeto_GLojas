@@ -12,7 +12,8 @@ import {
   ScrollView,
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../../components/Icon';
+import IconButton from '../../components/IconButton';
 import { AppDispatch, RootState } from '../../store';
 import { fetchProducts, updateStock } from '../../store/slices/productSlice';
 import { addToCart, removeFromCart, updateCartItem, createSale, clearCart } from '../../store/slices/saleSlice';
@@ -332,6 +333,18 @@ const POSScreen: React.FC = () => {
       color: theme.actionPrimary,
       marginBottom: 5,
     },
+    addToCartButton: {
+      backgroundColor: theme.actionPrimary,
+      paddingVertical: 8,
+      paddingHorizontal: 16,
+      borderRadius: 8,
+      marginTop: 8,
+    },
+    addToCartButtonText: {
+      color: '#FFF',
+      fontWeight: 'bold',
+      fontSize: 14,
+    },
     cartContainer: {
       position: 'absolute',
       bottom: 0,
@@ -341,7 +354,9 @@ const POSScreen: React.FC = () => {
       backgroundColor: theme.backgroundCard,
       borderTopLeftRadius: 20,
       borderTopRightRadius: 20,
-      padding: 15,
+      paddingHorizontal: 15,
+      paddingTop: 12,
+      paddingBottom: 15,
       elevation: 1,
       shadowColor: '#000',
       shadowOffset: { width: 0, height: -3 },
@@ -351,13 +366,19 @@ const POSScreen: React.FC = () => {
     cartTitle: {
       fontSize: 20,
       fontWeight: 'bold',
-      marginBottom: 10,
       color: theme.textPrimary,
-      elevation: 1,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.1,
-      shadowRadius: 2,
+    },
+    cartHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 2,
+      paddingTop: 2,
+    },
+    cartQuantityTitle: {
+      fontSize: 20,
+      fontWeight: 'bold',
+      color: theme.textPrimary,
     },
     cartList: {
       flex: 1,
@@ -372,6 +393,7 @@ const POSScreen: React.FC = () => {
       borderTopWidth: 1,
       borderTopColor: theme.separatorColor,
       paddingTop: 10,
+      marginTop: 8,
     },
     totalRow: {
       flexDirection: 'row',
@@ -418,15 +440,16 @@ const POSScreen: React.FC = () => {
     cartItem: {
       flexDirection: 'row',
       alignItems: 'center',
+      justifyContent: 'space-between',
       paddingVertical: 10,
       borderBottomWidth: 1,
       borderBottomColor: theme.separatorColor,
     },
     cartItemInfo: {
-      flex: 1,
+      flex: 0.6,
     },
     cartItemName: {
-      fontSize: 16,
+      fontSize: 20,
       color: theme.textPrimary,
     },
     cartItemPrice: {
@@ -434,12 +457,13 @@ const POSScreen: React.FC = () => {
       color: theme.textSecondary,
     },
     quantityControls: {
+      flex: 0.4,
       flexDirection: 'row',
       alignItems: 'center',
-      marginHorizontal: 10,
+      justifyContent: 'flex-end',
     },
     quantityText: {
-      fontSize: 16,
+      fontSize: 18,
       marginHorizontal: 15,
       fontWeight: 'bold',
       color: theme.textPrimary,
@@ -558,7 +582,7 @@ const POSScreen: React.FC = () => {
     changeSection: {
       backgroundColor: theme.backgroundCard,
       borderRadius: 16,
-      padding: 20,
+      padding: 16,
       marginTop: 20,
       marginHorizontal: 4,
       borderWidth: 1,
@@ -573,12 +597,12 @@ const POSScreen: React.FC = () => {
       fontSize: 20,
       fontWeight: 'bold',
       color: theme.actionPrimary,
-      marginBottom: 20,
+      marginBottom: 16,
       textAlign: 'center',
       letterSpacing: 0.5,
     },
     changeInputContainer: {
-      marginBottom: 20,
+      marginBottom: 16,
     },
     changeLabel: {
       fontSize: 16,
@@ -608,7 +632,7 @@ const POSScreen: React.FC = () => {
       backgroundColor: theme.backgroundPrimary,
       borderRadius: 12,
       padding: 18,
-      marginTop: 16,
+      marginTop: 12,
       borderWidth: 1,
       borderColor: theme.borderColor,
       shadowColor: theme.shadowColor,
@@ -630,7 +654,7 @@ const POSScreen: React.FC = () => {
       alignItems: 'center',
     },
     changeResultValue: {
-      fontSize: 28,
+      fontSize: 22,
       fontWeight: 'bold',
       color: theme.feedbackSuccess,
     },
@@ -665,7 +689,7 @@ const POSScreen: React.FC = () => {
       flexDirection: 'row',
       flexWrap: 'wrap',
       justifyContent: 'space-between',
-      marginTop: 16,
+      marginTop: 12,
       gap: 8,
     },
     quickAmountButton: {
@@ -709,17 +733,17 @@ const POSScreen: React.FC = () => {
       backgroundColor: theme.actionPrimary,
       borderRadius: 12,
       padding: 16,
-      marginTop: 16,
+      marginBottom: 16,
       alignItems: 'center',
     },
     totalDisplayLabel: {
-      fontSize: 14,
+      fontSize: 16,
       color: '#FFFFFF',
       opacity: 0.8,
       marginBottom: 4,
     },
     totalDisplayValue: {
-      fontSize: 24,
+      fontSize: 20,
       fontWeight: 'bold',
       color: '#FFFFFF',
     },
@@ -745,7 +769,7 @@ const POSScreen: React.FC = () => {
   });
 
   const renderProduct = ({ item }: { item: Product }) => (
-    <TouchableOpacity style={styles.productCard} onPress={() => handleAddToCart(item)}>
+    <View style={styles.productCard}>
       <Image
         source={{ uri: item.images.length > 0 ? item.images[0] : 'https://via.placeholder.com/80' }}
         style={styles.productImage}
@@ -757,9 +781,11 @@ const POSScreen: React.FC = () => {
       </View>
       <View style={styles.productPriceContainer}>
         <Text style={styles.productPrice}>R$ {item.price.toFixed(2)}</Text>
-        <Ionicons name="add-circle" size={32} color={theme.actionPrimary} />
+        <TouchableOpacity style={styles.addToCartButton} onPress={() => handleAddToCart(item)}>
+          <Text style={styles.addToCartButtonText}>Adicionar</Text>
+        </TouchableOpacity>
       </View>
-    </TouchableOpacity>
+    </View>
   );
 
   const renderCartItem = ({ item }: { item: CartItem }) => (
@@ -769,22 +795,27 @@ const POSScreen: React.FC = () => {
         <Text style={styles.cartItemPrice}>R$ {item.unitPrice.toFixed(2)}</Text>
       </View>
       <View style={styles.quantityControls}>
-        <TouchableOpacity onPress={() => handleUpdateQuantity(item.id, item.quantity - 1)}>
-          <Ionicons name="remove-circle" size={24} color={theme.feedbackAlert} />
-        </TouchableOpacity>
+        <IconButton
+          icon="pi-minus"
+          variant="danger"
+          size="medium"
+          onPress={() => handleUpdateQuantity(item.id, item.quantity - 1)}
+        />
         <Text style={styles.quantityText}>{item.quantity}</Text>
-        <TouchableOpacity onPress={() => handleUpdateQuantity(item.id, item.quantity + 1)}>
-          <Ionicons name="add-circle" size={24} color={theme.feedbackSuccess} />
-        </TouchableOpacity>
+        <IconButton
+          icon="pi-plus"
+          variant="success"
+          size="medium"
+          onPress={() => handleUpdateQuantity(item.id, item.quantity + 1)}
+        />
       </View>
-      <Text style={styles.cartItemTotal}>R$ {item.total.toFixed(2)}</Text>
     </View>
   );
 
   return (
     <View style={styles.container}>
       <View style={styles.searchContainer}>
-        <Ionicons name="search" size={20} color={theme.textSecondary} style={styles.searchIcon} />
+        <Icon name="pi-search" size={20} color={theme.textSecondary} style={styles.searchIcon} />
         <TextInput
           style={styles.searchInput}
           placeholder="Buscar produtos..."
@@ -802,7 +833,10 @@ const POSScreen: React.FC = () => {
       />
 
       <View style={styles.cartContainer}>
-        <Text style={styles.cartTitle}>Carrinho</Text>
+        <View style={styles.cartHeader}>
+          <Text style={styles.cartTitle}>Carrinho</Text>
+          <Text style={styles.cartQuantityTitle}>Quantidade</Text>
+        </View>
         <FlatList
           data={cart}
           renderItem={renderCartItem}
@@ -846,7 +880,7 @@ const POSScreen: React.FC = () => {
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>Finalizar Venda</Text>
             <TouchableOpacity onPress={() => setShowPaymentModal(false)}>
-              <Ionicons name="close" size={24} color={theme.textSecondary} />
+              <Icon name="pi-times" size={24} color={theme.textSecondary} />
             </TouchableOpacity>
           </View>
 

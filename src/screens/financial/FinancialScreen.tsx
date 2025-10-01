@@ -11,7 +11,7 @@ import {
   TextInput,
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../../components/Icon';
 import { useTheme } from '../../context/ThemeContext';
 import { AppDispatch, RootState } from '../../store';
 import { fetchSales } from '../../store/slices/saleSlice';
@@ -270,7 +270,7 @@ const FinancialScreen: React.FC = () => {
   const MetricCard = ({ title, value, color, icon }: any) => (
     <View style={[styles.metricCard, { backgroundColor: theme.backgroundCard }]}>
       <View style={styles.metricHeader}>
-        <Ionicons name={icon} size={24} color={color} />
+        <Icon name={icon} size={24} color={color} />
         <Text style={[styles.metricTitle, { color: theme.textSecondary }]}>{title}</Text>
       </View>
       <Text style={[styles.metricValue, { color: color }]}>{value}</Text>
@@ -662,7 +662,7 @@ const FinancialScreen: React.FC = () => {
           style={styles.periodButton}
           onPress={() => setSelectedPeriod(subMonths(selectedPeriod, 1))}
         >
-          <Ionicons name="chevron-back" size={24} color={theme.actionPrimary} />
+          <Icon name="pi-chevron-left" size={24} color={theme.actionPrimary} />
         </TouchableOpacity>
 
         <Text style={styles.periodText}>
@@ -673,7 +673,7 @@ const FinancialScreen: React.FC = () => {
           style={styles.periodButton}
           onPress={() => setSelectedPeriod(subMonths(selectedPeriod, -1))}
         >
-          <Ionicons name="chevron-forward" size={24} color={theme.actionPrimary} />
+          <Icon name="pi-chevron-right" size={24} color={theme.actionPrimary} />
         </TouchableOpacity>
       </View>
 
@@ -683,25 +683,25 @@ const FinancialScreen: React.FC = () => {
           title="Vendas"
           value={`R$ ${data.totalSales.toFixed(2)}`}
           color={theme.colorSuccess}
-          icon="trending-up"
+          icon="pi-chart-line"
         />
         <MetricCard
           title="Despesas"
           value={`R$ ${data.totalExpenses.toFixed(2)}`}
           color={theme.colorDanger}
-          icon="trending-down"
+          icon="pi-chart-line"
         />
         <MetricCard
           title="Lucro"
           value={`R$ ${data.totalProfit.toFixed(2)}`}
           color={data.totalProfit >= 0 ? theme.colorSuccess : theme.colorDanger}
-          icon="wallet"
+          icon="pi-money-bill"
         />
         <MetricCard
           title="Transações"
           value={data.salesCount.toString()}
           color={theme.actionPrimary}
-          icon="receipt"
+          icon="pi-file"
         />
       </View>
 
@@ -783,7 +783,7 @@ const FinancialScreen: React.FC = () => {
             style={styles.actionButton}
             onPress={handleExportReport}
           >
-            <Ionicons name="download" size={24} color={theme.actionPrimary} />
+            <Icon name="pi-download" size={24} color={theme.actionPrimary} />
             <Text style={styles.actionButtonText}>Exportar Relatório</Text>
           </TouchableOpacity>
 
@@ -791,7 +791,7 @@ const FinancialScreen: React.FC = () => {
             style={styles.actionButton}
             onPress={handleAddExpense}
           >
-            <Ionicons name="add-circle" size={24} color={theme.colorWarning} />
+            <Icon name="pi-plus" size={24} color={theme.colorWarning} />
             <Text style={styles.actionButtonText}>Nova Despesa</Text>
           </TouchableOpacity>
 
@@ -799,7 +799,7 @@ const FinancialScreen: React.FC = () => {
             style={styles.actionButton}
             onPress={handleDetailedReport}
           >
-            <Ionicons name="analytics" size={24} color={theme.colorSuccess} />
+            <Icon name="pi-chart-bar" size={24} color={theme.colorSuccess} />
             <Text style={styles.actionButtonText}>Relatório Detalhado</Text>
           </TouchableOpacity>
         </View>

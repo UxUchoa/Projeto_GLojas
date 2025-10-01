@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from '../../components/Icon';
 import { useTheme } from '../../context/ThemeContext';
 import { AppDispatch, RootState } from '../../store';
 import { fetchOrders, updateOrderStatus } from '../../store/slices/orderSlice';
@@ -23,7 +23,7 @@ const OrdersScreen: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
   const { theme } = useTheme();
   const { orders, isLoading } = useSelector((state: RootState) => state.orders);
-  
+
   const [searchText, setSearchText] = useState('');
   const [statusFilter, setStatusFilter] = useState<Order['status'] | 'all'>('all');
   const [refreshing, setRefreshing] = useState(false);
@@ -108,7 +108,7 @@ const OrdersScreen: React.FC = () => {
             navigation.navigate('OrderDetails', { orderId: item.id });
           }}
         >
-          <Ionicons name="eye" size={16} color={theme.actionPrimary} />
+          <Icon name="pi-eye" size={16} color={theme.actionPrimary} />
           <Text style={[styles.actionButtonText, { color: theme.actionPrimary }]}>Ver Detalhes</Text>
         </TouchableOpacity>
 
@@ -117,7 +117,7 @@ const OrdersScreen: React.FC = () => {
             style={[styles.actionButton, styles.processButton]}
             onPress={() => handleStatusUpdate(item.id, 'processando')}
           >
-            <Ionicons name="play" size={16} color={theme.colorWarning} />
+            <Icon name="pi-play" size={16} color={theme.colorWarning} />
             <Text style={[styles.actionButtonText, { color: theme.colorWarning }]}>Processar</Text>
           </TouchableOpacity>
         )}
@@ -127,7 +127,7 @@ const OrdersScreen: React.FC = () => {
             style={[styles.actionButton, styles.shipButton]}
             onPress={() => handleStatusUpdate(item.id, 'enviado')}
           >
-            <Ionicons name="send" size={16} color="#5856D6" />
+            <Icon name="pi-send" size={16} color="#5856D6" />
             <Text style={[styles.actionButtonText, { color: '#5856D6' }]}>Enviar</Text>
           </TouchableOpacity>
         )}
@@ -137,7 +137,7 @@ const OrdersScreen: React.FC = () => {
             style={[styles.actionButton, styles.deliverButton]}
             onPress={() => handleStatusUpdate(item.id, 'entregue')}
           >
-            <Ionicons name="checkmark" size={16} color={theme.colorSuccess} />
+            <Icon name="pi-check" size={16} color={theme.colorSuccess} />
             <Text style={[styles.actionButtonText, { color: theme.colorSuccess }]}>Entregar</Text>
           </TouchableOpacity>
         )}
@@ -393,7 +393,7 @@ const OrdersScreen: React.FC = () => {
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.searchContainer}>
-          <Ionicons name="search" size={20} color={theme.textSecondary} style={styles.searchIcon} />
+          <Icon name="pi-search" size={20} color={theme.textSecondary} style={styles.searchIcon} />
           <TextInput
             style={styles.searchInput}
             placeholder="Buscar por ID do pedido..."
@@ -468,7 +468,7 @@ const OrdersScreen: React.FC = () => {
         }
         ListEmptyComponent={() => (
           <View style={styles.emptyContainer}>
-            <Ionicons name="receipt-outline" size={64} color={theme.textTertiary} />
+            <Icon name="pi-file" size={64} color={theme.textTertiary} outline />
             <Text style={styles.emptyText}>Nenhum pedido encontrado</Text>
             <Text style={styles.emptySubtext}>
               Os pedidos do catálogo online aparecerão aqui

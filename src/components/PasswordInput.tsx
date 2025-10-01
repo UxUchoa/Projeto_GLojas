@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, TextInput, TouchableOpacity, StyleSheet, Text } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Icon from './Icon';
 import { useTheme } from '../context/ThemeContext';
 
 interface PasswordInputProps {
@@ -82,8 +82,8 @@ const PasswordInput: React.FC<PasswordInputProps> = ({
                     style={styles.toggleButton}
                     onPress={() => setIsPasswordVisible(!isPasswordVisible)}
                 >
-                    <Ionicons
-                        name={isPasswordVisible ? 'eye-off-outline' : 'eye-outline'}
+                    <Icon
+                        name={isPasswordVisible ? 'pi-eye-slash' : 'pi-eye'}
                         size={24}
                         color={theme.textSecondary}
                     />

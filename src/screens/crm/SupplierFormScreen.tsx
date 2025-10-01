@@ -124,6 +124,9 @@ const SupplierFormScreen: React.FC = () => {
       flex: 1,
       backgroundColor: theme.backgroundBase,
     },
+    scrollContent: {
+      paddingBottom: 16,
+    },
     form: {
       padding: 16,
     },
@@ -173,30 +176,40 @@ const SupplierFormScreen: React.FC = () => {
     flex3: {
       flex: 3,
     },
-    buttonContainer: {
+    footer: {
       flexDirection: 'row',
+      padding: 16,
+      backgroundColor: theme.backgroundCard,
+      borderTopWidth: 1,
+      borderTopColor: theme.borderColor,
       gap: 12,
-      marginTop: 24,
-      marginBottom: 40,
+      elevation: 5,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: -2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
     },
     cancelButton: {
       flex: 1,
-      backgroundColor: 'transparent',
-      paddingVertical: 14,
+      backgroundColor: theme.feedbackAlert,
+      paddingVertical: 16,
       borderRadius: 8,
       alignItems: 'center',
-      borderWidth: 2,
-      borderColor: theme.borderColor,
+      elevation: 1,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.1,
+      shadowRadius: 2,
     },
     cancelButtonText: {
-      color: theme.textPrimary,
+      color: '#FFFFFF',
       fontSize: 16,
       fontWeight: '600',
     },
     saveButton: {
       flex: 1,
       backgroundColor: theme.actionPrimary,
-      paddingVertical: 14,
+      paddingVertical: 16,
       borderRadius: 8,
       alignItems: 'center',
       elevation: 1,
@@ -213,182 +226,184 @@ const SupplierFormScreen: React.FC = () => {
   });
 
   return (
-    <ScrollView style={styles.container}>
-      <View style={styles.form}>
-        {/* Informações Básicas */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Informações da Empresa</Text>
+    <View style={styles.container}>
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <View style={styles.form}>
+          {/* Informações Básicas */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Informações da Empresa</Text>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Nome da Empresa *</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.name}
-              onChangeText={(text) => handleInputChange('name', text)}
-              placeholder="Nome da empresa fornecedora"
-              placeholderTextColor={theme.textSecondary}
-              autoCapitalize="words"
-            />
-          </View>
-
-          <MaskedInput
-            label="CNPJ"
-            value={formData.cnpj}
-            onChangeText={(masked) => handleInputChange('cnpj', masked)}
-            maskType="cnpj"
-            placeholder="00.000.000/0001-00"
-          />
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>E-mail</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.email}
-              onChangeText={(text) => handleInputChange('email', text)}
-              placeholder="contato@empresa.com"
-              placeholderTextColor={theme.textSecondary}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-          </View>
-
-          <MaskedInput
-            label="Telefone"
-            value={formData.phone}
-            onChangeText={(masked) => handleInputChange('phone', masked)}
-            maskType="phone"
-            placeholder="(11) 99999-9999"
-          />
-        </View>
-
-        {/* Contato Responsável */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Contato Responsável</Text>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Nome do Contato *</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.contact}
-              onChangeText={(text) => handleInputChange('contact', text)}
-              placeholder="Nome da pessoa de contato"
-              placeholderTextColor={theme.textSecondary}
-              autoCapitalize="words"
-            />
-          </View>
-        </View>
-
-        {/* Endereço */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Endereço</Text>
-
-          <View style={styles.row}>
-            <View style={[styles.inputGroup, styles.flex3]}>
-              <Text style={styles.label}>Rua</Text>
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Nome da Empresa *</Text>
               <TextInput
                 style={styles.input}
-                value={formData.street}
-                onChangeText={(text) => handleInputChange('street', text)}
-                placeholder="Nome da rua"
+                value={formData.name}
+                onChangeText={(text) => handleInputChange('name', text)}
+                placeholder="Nome da empresa fornecedora"
                 placeholderTextColor={theme.textSecondary}
                 autoCapitalize="words"
               />
             </View>
 
-            <View style={[styles.inputGroup, styles.flex1]}>
-              <Text style={styles.label}>Número</Text>
+            <MaskedInput
+              label="CNPJ"
+              value={formData.cnpj}
+              onChangeText={(masked) => handleInputChange('cnpj', masked)}
+              maskType="cnpj"
+              placeholder="00.000.000/0001-00"
+            />
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>E-mail</Text>
               <TextInput
                 style={styles.input}
-                value={formData.number}
-                onChangeText={(text) => handleInputChange('number', text)}
-                placeholder="123"
+                value={formData.email}
+                onChangeText={(text) => handleInputChange('email', text)}
+                placeholder="contato@empresa.com"
                 placeholderTextColor={theme.textSecondary}
-                keyboardType="numeric"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+            </View>
+
+            <MaskedInput
+              label="Telefone"
+              value={formData.phone}
+              onChangeText={(masked) => handleInputChange('phone', masked)}
+              maskType="phone"
+              placeholder="(11) 99999-9999"
+            />
+          </View>
+
+          {/* Contato Responsável */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Contato Responsável</Text>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Nome do Contato *</Text>
+              <TextInput
+                style={styles.input}
+                value={formData.contact}
+                onChangeText={(text) => handleInputChange('contact', text)}
+                placeholder="Nome da pessoa de contato"
+                placeholderTextColor={theme.textSecondary}
+                autoCapitalize="words"
               />
             </View>
           </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Complemento</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.complement}
-              onChangeText={(text) => handleInputChange('complement', text)}
-              placeholder="Sala, andar, etc. (opcional)"
-              placeholderTextColor={theme.textSecondary}
-              autoCapitalize="words"
-            />
-          </View>
+          {/* Endereço */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Endereço</Text>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Bairro</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.neighborhood}
-              onChangeText={(text) => handleInputChange('neighborhood', text)}
-              placeholder="Nome do bairro"
-              placeholderTextColor={theme.textSecondary}
-              autoCapitalize="words"
-            />
-          </View>
+            <View style={styles.row}>
+              <View style={[styles.inputGroup, styles.flex3]}>
+                <Text style={styles.label}>Rua</Text>
+                <TextInput
+                  style={styles.input}
+                  value={formData.street}
+                  onChangeText={(text) => handleInputChange('street', text)}
+                  placeholder="Nome da rua"
+                  placeholderTextColor={theme.textSecondary}
+                  autoCapitalize="words"
+                />
+              </View>
 
-          <View style={styles.row}>
-            <View style={[styles.inputGroup, styles.flex3]}>
-              <Text style={styles.label}>Cidade</Text>
+              <View style={[styles.inputGroup, styles.flex1]}>
+                <Text style={styles.label}>Número</Text>
+                <TextInput
+                  style={styles.input}
+                  value={formData.number}
+                  onChangeText={(text) => handleInputChange('number', text)}
+                  placeholder="123"
+                  placeholderTextColor={theme.textSecondary}
+                  keyboardType="numeric"
+                />
+              </View>
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Complemento</Text>
               <TextInput
                 style={styles.input}
-                value={formData.city}
-                onChangeText={(text) => handleInputChange('city', text)}
-                placeholder="Nome da cidade"
+                value={formData.complement}
+                onChangeText={(text) => handleInputChange('complement', text)}
+                placeholder="Sala, andar, etc. (opcional)"
                 placeholderTextColor={theme.textSecondary}
                 autoCapitalize="words"
               />
             </View>
 
-            <View style={[styles.inputGroup, styles.flex1]}>
-              <Text style={styles.label}>Estado</Text>
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Bairro</Text>
               <TextInput
                 style={styles.input}
-                value={formData.state}
-                onChangeText={(text) => handleInputChange('state', text)}
-                placeholder="SP"
+                value={formData.neighborhood}
+                onChangeText={(text) => handleInputChange('neighborhood', text)}
+                placeholder="Nome do bairro"
                 placeholderTextColor={theme.textSecondary}
-                autoCapitalize="characters"
-                maxLength={2}
+                autoCapitalize="words"
               />
             </View>
+
+            <View style={styles.row}>
+              <View style={[styles.inputGroup, styles.flex3]}>
+                <Text style={styles.label}>Cidade</Text>
+                <TextInput
+                  style={styles.input}
+                  value={formData.city}
+                  onChangeText={(text) => handleInputChange('city', text)}
+                  placeholder="Nome da cidade"
+                  placeholderTextColor={theme.textSecondary}
+                  autoCapitalize="words"
+                />
+              </View>
+
+              <View style={[styles.inputGroup, styles.flex1]}>
+                <Text style={styles.label}>Estado</Text>
+                <TextInput
+                  style={styles.input}
+                  value={formData.state}
+                  onChangeText={(text) => handleInputChange('state', text)}
+                  placeholder="SP"
+                  placeholderTextColor={theme.textSecondary}
+                  autoCapitalize="characters"
+                  maxLength={2}
+                />
+              </View>
+            </View>
+
+            <MaskedInput
+              label="CEP"
+              value={formData.zipCode}
+              onChangeText={(masked) => handleInputChange('zipCode', masked)}
+              maskType="cep"
+              placeholder="00000-000"
+            />
           </View>
-
-          <MaskedInput
-            label="CEP"
-            value={formData.zipCode}
-            onChangeText={(masked) => handleInputChange('zipCode', masked)}
-            maskType="cep"
-            placeholder="00000-000"
-          />
         </View>
+      </ScrollView>
 
-        {/* Botões */}
-        <View style={styles.buttonContainer}>
-          <TouchableOpacity
-            style={styles.cancelButton}
-            onPress={() => navigation.goBack()}
-          >
-            <Text style={styles.cancelButtonText}>Cancelar</Text>
-          </TouchableOpacity>
+      {/* Botões Fixos no Fundo */}
+      <View style={styles.footer}>
+        <TouchableOpacity
+          style={styles.cancelButton}
+          onPress={() => navigation.goBack()}
+        >
+          <Text style={styles.cancelButtonText}>Cancelar</Text>
+        </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.saveButton}
-            onPress={handleSave}
-          >
-            <Text style={styles.saveButtonText}>
-              {isEditing ? 'Atualizar' : 'Salvar'}
-            </Text>
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity
+          style={styles.saveButton}
+          onPress={handleSave}
+        >
+          <Text style={styles.saveButtonText}>
+            {isEditing ? 'Atualizar' : 'Salvar'}
+          </Text>
+        </TouchableOpacity>
       </View>
-    </ScrollView>
+    </View>
   );
 };
 
