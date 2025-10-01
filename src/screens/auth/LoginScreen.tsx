@@ -2,187 +2,235 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   Alert,
   KeyboardAvoidingView,
   Platform,
   SafeAreaView,
+  ScrollView,
 } from 'react-native';
-import { useDispatch, useSelector } from 'react-redux';
+import { useNavigation } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
-import { AppDispatch, RootState } from '../../store';
-import { login, clearError } from '../../store/slices/authSlice';
+import { useDispatch } from 'react-redux';
+import { AppDispatch } from '../../store';
+import { login } from '../../store/slices/authSlice';
+import CustomInput from '../../components/CustomInput';
+import PasswordInput from '../../components/PasswordInput';
 
 const LoginScreen: React.FC = () => {
-  const [email, setEmail] = useState('admin@pos.com');
-  const [password, setPassword] = useState('123456');
+  const navigation = useNavigation();
   const dispatch = useDispatch<AppDispatch>();
   const { theme } = useTheme();
-  const { isLoading, error } = useSelector((state: RootState) => state.auth);
 
-  const handleLogin = async () => {
-    if (!email || !password) {
-      Alert.alert('Erro', 'Por favor, preencha todos os campos');
-      return;
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+
+  const validateForm = () => {
+    const newErrors: { email?: string; password?: string } = {};
+
+    if (!email.trim()) {
+      newErrors.email = 'Email é obrigatório';
+    } else if (!/\S+@\S+\.\S+/.test(email)) {
+      newErrors.email = 'Email inválido';
     }
 
-    try {
-      await dispatch(login({ email, password })).unwrap();
-    } catch (error) {
-      Alert.alert('Erro de Login', error as string);
+    if (!password) {
+      newErrors.password = 'Senha é obrigatória';
     }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
   };
 
-  React.useEffect(() => {
-    if (error) {
-      Alert.alert('Erro', error);
-      dispatch(clearError());
+  const handleLogin = async () => {
+    if (!validateForm()) return;
+
+    setIsLoading(true);
+    try {
+      const result = await dispatch(login({ email, password })).unwrap();
+
+      console.log('✅ Login bem-sucedido:', result);
+
+      // O AppNavigator automaticamente mudará para Main quando isAuthenticated = true
+      // Não precisa navegar manualmente!
+
+    } catch (error: any) {
+      let errorMessage = 'Erro ao fazer login. Tente novamente.';
+
+      // Extrair mensagem do erro da API
+      if (error?.message?.includes('401') || error?.message?.includes('Email ou senha incorretos')) {
+        errorMessage = 'Email ou senha incorretos';
+      } else if (error?.message?.includes('403') || error?.message?.includes('não verificado')) {
+        errorMessage = 'Email não verificado. Por favor, verifique seu email primeiro.';
+      } else if (error?.message?.includes('API Error')) {
+        const match = error.message.match(/{"detail":"([^"]+)"}/);
+        if (match) {
+          errorMessage = match[1];
+        }
+      } else if (error?.message) {
+        errorMessage = error.message;
+      }
+
+      // Mostrar erro visual para o usuário
+      Alert.alert(
+        '🔒 Erro no Login',
+        errorMessage,
+        [
+          {
+            text: 'OK',
+            style: 'default',
+          },
+        ],
+        { cancelable: false }
+      );
+    } finally {
+      setIsLoading(false);
     }
-  }, [error, dispatch]);
+  };
 
   const styles = StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: theme.backgroundBase,
+      backgroundColor: theme.backgroundPrimary,
     },
-    keyboardAvoidingView: {
+    scrollView: {
       flex: 1,
     },
-    content: {
-      flex: 1,
-      justifyContent: 'center',
-      paddingHorizontal: 32,
+    scrollContent: {
+      flexGrow: 1,
+      paddingHorizontal: 24,
+      paddingTop: 60,
+      paddingBottom: 40,
     },
-    header: {
+    logoContainer: {
       alignItems: 'center',
-      marginBottom: 48,
+      marginBottom: 40,
     },
-    title: {
+    logo: {
+      width: 80,
+      height: 80,
+      borderRadius: 20,
+      backgroundColor: theme.actionPrimary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 16,
+    },
+    heading: {
       fontSize: 32,
       fontWeight: 'bold',
-      color: theme.actionPrimary,
+      color: theme.textPrimary,
+      textAlign: 'center',
       marginBottom: 8,
     },
-    subtitle: {
+    subheading: {
       fontSize: 16,
       color: theme.textSecondary,
       textAlign: 'center',
     },
     form: {
-      backgroundColor: theme.backgroundCard,
-      padding: 24,
-      borderRadius: 12,
-      elevation: 1,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.1,
-      shadowRadius: 3.84,
+      marginBottom: 24,
     },
-    inputContainer: {
-      marginBottom: 20,
+    forgotPasswordContainer: {
+      alignItems: 'flex-end',
+      marginBottom: 24,
     },
-    label: {
-      fontSize: 16,
+    forgotPasswordText: {
+      fontSize: 14,
+      color: theme.actionPrimary,
       fontWeight: '600',
-      color: theme.textPrimary,
-      marginBottom: 8,
-    },
-    input: {
-      borderWidth: 1,
-      borderColor: theme.borderColor,
-      borderRadius: 8,
-      padding: 12,
-      fontSize: 16,
-      backgroundColor: theme.backgroundInput,
-      color: theme.textPrimary,
     },
     loginButton: {
       backgroundColor: theme.actionPrimary,
       paddingVertical: 16,
-      borderRadius: 8,
+      borderRadius: 12,
       alignItems: 'center',
-      marginTop: 16,
-      elevation: 1,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.1,
-      shadowRadius: 3.84,
+      shadowColor: theme.actionPrimary,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.3,
+      shadowRadius: 8,
+      elevation: 4,
     },
     loginButtonDisabled: {
       backgroundColor: theme.textSecondary,
+      shadowOpacity: 0,
     },
     loginButtonText: {
-      color: '#fff',
+      color: '#FFFFFF',
       fontSize: 18,
-      fontWeight: '600',
+      fontWeight: 'bold',
+      letterSpacing: 0.5,
     },
     footer: {
+      flexDirection: 'row',
+      justifyContent: 'center',
       marginTop: 32,
-      padding: 16,
-      backgroundColor: theme.backgroundCard,
-      borderRadius: 8,
-      alignItems: 'center',
-      elevation: 1,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.1,
-      shadowRadius: 3.84,
     },
-    demoText: {
+    footerText: {
       fontSize: 14,
-      fontWeight: '600',
       color: theme.textSecondary,
-      marginBottom: 8,
     },
-    demoCredentials: {
-      fontSize: 12,
-      color: theme.textTertiary,
-      marginBottom: 4,
+    signUpText: {
+      fontSize: 14,
+      color: theme.actionPrimary,
+      fontWeight: 'bold',
+      marginLeft: 4,
     },
   });
 
   return (
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardAvoidingView}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={{ flex: 1 }}
       >
-        <View style={styles.content}>
-          <View style={styles.header}>
-            <Text style={styles.title}>POS Mobile</Text>
-            <Text style={styles.subtitle}>Sistema de Ponto de Venda</Text>
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Logo e Header */}
+          <View style={styles.logoContainer}>
+            <View style={styles.logo}>
+              <Ionicons name="business" size={40} color="#FFFFFF" />
+            </View>
+            <Text style={styles.heading}>Bem-vindo de Volta!</Text>
+            <Text style={styles.subheading}>Entre na sua conta.</Text>
           </View>
 
+          {/* Form */}
           <View style={styles.form}>
-            <View style={styles.inputContainer}>
-              <Text style={styles.label}>E-mail</Text>
-              <TextInput
-                style={styles.input}
-                value={email}
-                onChangeText={setEmail}
-                placeholder="Digite seu e-mail"
-                placeholderTextColor={theme.textSecondary}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-            </View>
+            <CustomInput
+              label="Email"
+              value={email}
+              onChangeText={setEmail}
+              placeholder="voce@exemplo.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              error={errors.email}
+            />
 
-            <View style={styles.inputContainer}>
-              <Text style={styles.label}>Senha</Text>
-              <TextInput
-                style={styles.input}
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Digite sua senha"
-                placeholderTextColor={theme.textSecondary}
-                secureTextEntry
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-            </View>
+            <PasswordInput
+              label="Senha"
+              value={password}
+              onChangeText={setPassword}
+              placeholder="********"
+              error={errors.password}
+            />
+
+            <TouchableOpacity
+              style={styles.forgotPasswordContainer}
+              onPress={() => {
+                // @ts-ignore
+                navigation.navigate('ForgotPassword');
+              }}
+            >
+              <Text style={styles.forgotPasswordText}>Esqueceu sua senha?</Text>
+            </TouchableOpacity>
 
             <TouchableOpacity
               style={[styles.loginButton, isLoading && styles.loginButtonDisabled]}
@@ -195,12 +243,17 @@ const LoginScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
 
+          {/* Footer */}
           <View style={styles.footer}>
-            <Text style={styles.demoText}>Dados de demonstração:</Text>
-            <Text style={styles.demoCredentials}>E-mail: admin@pos.com</Text>
-            <Text style={styles.demoCredentials}>Senha: 123456</Text>
+            <Text style={styles.footerText}>Não tem uma conta?</Text>
+            <TouchableOpacity onPress={() => {
+              // @ts-ignore
+              navigation.navigate('SignUp');
+            }}>
+              <Text style={styles.signUpText}>Cadastre-se</Text>
+            </TouchableOpacity>
           </View>
-        </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

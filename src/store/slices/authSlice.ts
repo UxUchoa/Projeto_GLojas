@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { User } from '../../types';
 import * as SecureStore from 'expo-secure-store';
+import { authApi } from '../../utils/api';
 
 interface AuthState {
   user: User | null;
@@ -20,26 +21,20 @@ const initialState: AuthState = {
 export const login = createAsyncThunk(
   'auth/login',
   async ({ email, password }: { email: string; password: string }) => {
-    // Simulação de login - em produção seria uma chamada à API
-    if (email === 'admin@pos.com' && password === '123456') {
-      const user: User = {
-        id: '1',
-        name: 'Administrador',
-        email: 'admin@pos.com',
-        role: 'admin',
-        createdAt: new Date(),
-      };
-      
-      await SecureStore.setItemAsync('userToken', JSON.stringify(user));
-      return user;
-    } else {
-      throw new Error('Credenciais inválidas');
-    }
+    // Login com API real
+    const response = await authApi.login(email.trim(), password);
+
+    // Salvar token e user no SecureStore
+    await SecureStore.setItemAsync('accessToken', response.access_token);
+    await SecureStore.setItemAsync('userToken', JSON.stringify(response.user));
+
+    return response.user;
   }
 );
 
 export const logout = createAsyncThunk('auth/logout', async () => {
   await SecureStore.deleteItemAsync('userToken');
+  await SecureStore.deleteItemAsync('accessToken');
 });
 
 export const checkAuth = createAsyncThunk('auth/checkAuth', async () => {

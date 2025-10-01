@@ -21,6 +21,8 @@ import { ptBR } from 'date-fns/locale';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system';
 import { formatPaymentMethod } from '../../utils/formatters';
+import MaskedInput from '../../components/MaskedInput';
+import { unmaskMoney } from '../../utils/masks';
 
 const FinancialScreen: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -28,7 +30,7 @@ const FinancialScreen: React.FC = () => {
   const { sales } = useSelector((state: RootState) => state.sales);
   const { expenses } = useSelector((state: RootState) => state.expenses);
   const { user } = useSelector((state: RootState) => state.auth);
-  
+
   const [selectedPeriod, setSelectedPeriod] = useState(new Date());
   const [showExpenseModal, setShowExpenseModal] = useState(false);
   const [showDetailedReport, setShowDetailedReport] = useState(false);
@@ -46,7 +48,7 @@ const FinancialScreen: React.FC = () => {
   const getCurrentMonthData = () => {
     const startDate = startOfMonth(selectedPeriod);
     const endDate = endOfMonth(selectedPeriod);
-    
+
     const monthSales = sales.filter(sale => {
       const saleDate = new Date(sale.createdAt);
       return saleDate >= startDate && saleDate <= endDate;
@@ -87,7 +89,7 @@ const FinancialScreen: React.FC = () => {
             salesCount: 0,
           });
         }
-        
+
         const current = productSales.get(productId);
         current.quantity += item.quantity;
         current.revenue += item.total;
@@ -105,10 +107,10 @@ const FinancialScreen: React.FC = () => {
     const paymentStats = new Map();
 
     data.sales.forEach(sale => {
-      const method = typeof sale.paymentMethod === 'object' 
-        ? sale.paymentMethod.type 
+      const method = typeof sale.paymentMethod === 'object'
+        ? sale.paymentMethod.type
         : sale.paymentMethod;
-      
+
       if (!paymentStats.has(method)) {
         paymentStats.set(method, {
           method,
@@ -116,7 +118,7 @@ const FinancialScreen: React.FC = () => {
           total: 0,
         });
       }
-      
+
       const current = paymentStats.get(method);
       current.count += 1;
       current.total += sale.total;
@@ -139,7 +141,7 @@ const FinancialScreen: React.FC = () => {
           total: 0,
         });
       }
-      
+
       const current = hourlyStats.get(hour);
       current.count += 1;
       current.total += sale.total;
@@ -160,10 +162,10 @@ const FinancialScreen: React.FC = () => {
     try {
       const csvContent = generateReportCSV();
       const fileName = `relatorio_financeiro_${format(selectedPeriod, 'MM_yyyy')}.csv`;
-      
+
       const fileUri = FileSystem.documentDirectory + fileName;
       await FileSystem.writeAsStringAsync(fileUri, csvContent);
-      
+
       await Sharing.shareAsync(fileUri, {
         mimeType: 'text/csv',
         dialogTitle: 'Exportar Relatório Financeiro',
@@ -177,9 +179,9 @@ const FinancialScreen: React.FC = () => {
     const data = getCurrentMonthData();
     const productPerformance = getProductPerformance();
     const paymentStats = getPaymentMethodStats();
-    
+
     let csvContent = `Relatório Financeiro - ${format(selectedPeriod, 'MMMM yyyy', { locale: ptBR })}\n\n`;
-    
+
     // Resumo Geral
     csvContent += `RESUMO GERAL\n`;
     csvContent += `Total de Vendas,R$ ${data.totalSales.toFixed(2)}\n`;
@@ -187,7 +189,7 @@ const FinancialScreen: React.FC = () => {
     csvContent += `Lucro Líquido,R$ ${data.totalProfit.toFixed(2)}\n`;
     csvContent += `Quantidade de Vendas,${data.salesCount}\n`;
     csvContent += `Quantidade de Despesas,${data.expensesCount}\n\n`;
-    
+
     // Produtos mais vendidos
     csvContent += `PRODUTOS MAIS VENDIDOS\n`;
     csvContent += `Produto,Quantidade,Receita,Vendas\n`;
@@ -195,7 +197,7 @@ const FinancialScreen: React.FC = () => {
       csvContent += `${product.product.name},${product.quantity},R$ ${product.revenue.toFixed(2)},${product.salesCount}\n`;
     });
     csvContent += `\n`;
-    
+
     // Métodos de pagamento
     csvContent += `MÉTODOS DE PAGAMENTO\n`;
     csvContent += `Método,Transações,Total\n`;
@@ -203,20 +205,20 @@ const FinancialScreen: React.FC = () => {
       csvContent += `${formatPaymentMethod(stat.method)},${stat.count},R$ ${stat.total.toFixed(2)}\n`;
     });
     csvContent += `\n`;
-    
+
     // Vendas detalhadas
     csvContent += `VENDAS DETALHADAS\n`;
     csvContent += `Data,Horário,Pagamento,Total\n`;
     data.sales.forEach(sale => {
       const date = format(new Date(sale.createdAt), 'dd/MM/yyyy');
       const time = format(new Date(sale.createdAt), 'HH:mm');
-      const payment = typeof sale.paymentMethod === 'object' 
-        ? sale.paymentMethod.type 
+      const payment = typeof sale.paymentMethod === 'object'
+        ? sale.paymentMethod.type
         : sale.paymentMethod;
       csvContent += `${date},${time},${payment},R$ ${sale.total.toFixed(2)}\n`;
     });
     csvContent += `\n`;
-    
+
     // Despesas detalhadas
     csvContent += `DESPESAS DETALHADAS\n`;
     csvContent += `Data,Descrição,Categoria,Valor\n`;
@@ -224,7 +226,7 @@ const FinancialScreen: React.FC = () => {
       const date = format(new Date(expense.date), 'dd/MM/yyyy');
       csvContent += `${date},${expense.description},${expense.category},R$ ${expense.amount.toFixed(2)}\n`;
     });
-    
+
     return csvContent;
   };
 
@@ -242,7 +244,7 @@ const FinancialScreen: React.FC = () => {
       id: Date.now().toString(),
       description: expenseForm.description,
       category: expenseForm.category,
-      amount: parseFloat(expenseForm.amount),
+      amount: unmaskMoney(expenseForm.amount),
       date: new Date().toISOString(),
       userId: user?.id || '',
     };
@@ -656,18 +658,18 @@ const FinancialScreen: React.FC = () => {
     <ScrollView style={styles.container}>
       {/* Seletor de Período */}
       <View style={styles.periodSelector}>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.periodButton}
           onPress={() => setSelectedPeriod(subMonths(selectedPeriod, 1))}
         >
           <Ionicons name="chevron-back" size={24} color={theme.actionPrimary} />
         </TouchableOpacity>
-        
+
         <Text style={styles.periodText}>
           {format(selectedPeriod, 'MMMM yyyy', { locale: ptBR })}
         </Text>
-        
-        <TouchableOpacity 
+
+        <TouchableOpacity
           style={styles.periodButton}
           onPress={() => setSelectedPeriod(subMonths(selectedPeriod, -1))}
         >
@@ -721,13 +723,13 @@ const FinancialScreen: React.FC = () => {
           </View>
           <View style={[styles.summaryRow, styles.totalRow]}>
             <Text style={styles.totalLabel}>Lucro Líquido</Text>
-            <Text style={[styles.totalValue, { 
-              color: data.totalProfit >= 0 ? theme.colorSuccess : theme.colorDanger 
+            <Text style={[styles.totalValue, {
+              color: data.totalProfit >= 0 ? theme.colorSuccess : theme.colorDanger
             }]}>
               R$ {data.totalProfit.toFixed(2)}
             </Text>
           </View>
-          
+
           <View style={styles.marginRow}>
             <Text style={styles.marginLabel}>Margem de Lucro</Text>
             <Text style={styles.marginValue}>
@@ -777,23 +779,23 @@ const FinancialScreen: React.FC = () => {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Ações Rápidas</Text>
         <View style={styles.actionsContainer}>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.actionButton}
             onPress={handleExportReport}
           >
             <Ionicons name="download" size={24} color={theme.actionPrimary} />
             <Text style={styles.actionButtonText}>Exportar Relatório</Text>
           </TouchableOpacity>
-          
-          <TouchableOpacity 
+
+          <TouchableOpacity
             style={styles.actionButton}
             onPress={handleAddExpense}
           >
             <Ionicons name="add-circle" size={24} color={theme.colorWarning} />
             <Text style={styles.actionButtonText}>Nova Despesa</Text>
           </TouchableOpacity>
-          
-          <TouchableOpacity 
+
+          <TouchableOpacity
             style={styles.actionButton}
             onPress={handleDetailedReport}
           >
@@ -819,7 +821,7 @@ const FinancialScreen: React.FC = () => {
               <Text style={styles.modalSave}>Salvar</Text>
             </TouchableOpacity>
           </View>
-          
+
           <View style={styles.modalContent}>
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>Descrição</Text>
@@ -828,10 +830,10 @@ const FinancialScreen: React.FC = () => {
                 placeholder="Descrição da despesa"
                 placeholderTextColor={theme.textSecondary}
                 value={expenseForm.description}
-                onChangeText={(text) => setExpenseForm({...expenseForm, description: text})}
+                onChangeText={(text) => setExpenseForm({ ...expenseForm, description: text })}
               />
             </View>
-            
+
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>Categoria</Text>
               <TextInput
@@ -839,19 +841,17 @@ const FinancialScreen: React.FC = () => {
                 placeholder="Categoria da despesa"
                 placeholderTextColor={theme.textSecondary}
                 value={expenseForm.category}
-                onChangeText={(text) => setExpenseForm({...expenseForm, category: text})}
+                onChangeText={(text) => setExpenseForm({ ...expenseForm, category: text })}
               />
             </View>
-            
+
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Valor</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="0,00"
-                placeholderTextColor={theme.textSecondary}
+              <MaskedInput
+                label="Valor"
                 value={expenseForm.amount}
-                onChangeText={(text) => setExpenseForm({...expenseForm, amount: text})}
-                keyboardType="numeric"
+                onChangeText={(masked) => setExpenseForm({ ...expenseForm, amount: masked })}
+                maskType="money"
+                placeholder="R$ 0,00"
               />
             </View>
           </View>
@@ -874,7 +874,7 @@ const FinancialScreen: React.FC = () => {
               <Text style={styles.modalSave}>Exportar</Text>
             </TouchableOpacity>
           </View>
-          
+
           <ScrollView style={styles.modalContent}>
             {/* Vendas Detalhadas */}
             <View style={styles.detailSection}>
@@ -891,20 +891,20 @@ const FinancialScreen: React.FC = () => {
                           Venda #{item.id ? String(item.id).slice(-6) : 'N/A'}
                         </Text>
                         <Text style={styles.saleDate}>
-                          {item.createdAt ? 
-                            `${format(new Date(item.createdAt), 'dd/MM/yyyy')} às ${format(new Date(item.createdAt), 'HH:mm')}` 
+                          {item.createdAt ?
+                            `${format(new Date(item.createdAt), 'dd/MM/yyyy')} às ${format(new Date(item.createdAt), 'HH:mm')}`
                             : 'Data não disponível'
                           }
                         </Text>
                       </View>
-                      
 
-                      
+
+
                       <View style={styles.detailRow}>
                         <Text style={styles.detailLabel}>Método de Pagamento:</Text>
                         <Text style={styles.detailValue}>
-                          {typeof item.paymentMethod === 'object' 
-                            ? formatPaymentMethod(item.paymentMethod.type) 
+                          {typeof item.paymentMethod === 'object'
+                            ? formatPaymentMethod(item.paymentMethod.type)
                             : formatPaymentMethod(item.paymentMethod || 'N/A')}
                         </Text>
                       </View>

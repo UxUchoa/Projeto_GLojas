@@ -20,6 +20,8 @@ import { Product, PaymentMethod, CartItem } from '../../types';
 import { useTheme } from '../../context/ThemeContext';
 import { PAYMENT_METHODS } from '../../constants/paymentMethods';
 import uuid from 'react-native-uuid';
+import MaskedInput from '../../components/MaskedInput';
+import { unmaskMoney, maskMoney } from '../../utils/masks';
 
 const POSScreen: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -27,11 +29,11 @@ const POSScreen: React.FC = () => {
   const { cart } = useSelector((state: RootState) => state.sales);
   const { user } = useSelector((state: RootState) => state.auth);
   const { theme } = useTheme();
-  
+
   const [searchText, setSearchText] = useState('');
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod['type']>('dinheiro');
-  const [discount, setDiscount] = useState(0);
+  const [discount, setDiscount] = useState('');
   const [amountReceived, setAmountReceived] = useState('');
 
   useEffect(() => {
@@ -50,14 +52,14 @@ const POSScreen: React.FC = () => {
     const quantityInCart = cart
       .filter(item => item.product.id === productId)
       .reduce((total, item) => total + item.quantity, 0);
-    
+
     return currentStock >= (quantityInCart + requestedQuantity);
   };
 
   // Calcular troco
   const calculateChange = (): number => {
     const total = calculateTotal();
-    const received = parseFloat(amountReceived) || 0;
+    const received = unmaskMoney(amountReceived);
     return received - total;
   };
 
@@ -73,17 +75,17 @@ const POSScreen: React.FC = () => {
       const quantityInCart = cart
         .filter(item => item.product.id === product.id)
         .reduce((total, item) => total + item.quantity, 0);
-      
+
       Alert.alert(
-        'Estoque Insuficiente', 
+        'Estoque Insuficiente',
         `Não é possível adicionar mais unidades.\nEstoque disponível: ${currentStock}\nJá no carrinho: ${quantityInCart}`
       );
       return;
     }
-    
+
     // Usar produto atualizado do estado atual
     const updatedProduct = products.find(p => p.id === product.id) || product;
-    
+
     const cartItem: CartItem = {
       id: uuid.v4() as string,
       product: updatedProduct,
@@ -99,31 +101,32 @@ const POSScreen: React.FC = () => {
       dispatch(removeFromCart(itemId));
       return;
     }
-    
+
     // Encontrar o item no carrinho
     const cartItem = cart.find(item => item.id === itemId);
     if (!cartItem) return;
-    
+
     // Verificar estoque usando dados atualizados
     const currentStock = getCurrentStock(cartItem.product.id);
     const otherItemsQuantity = cart
       .filter(item => item.product.id === cartItem.product.id && item.id !== itemId)
       .reduce((total, item) => total + item.quantity, 0);
-    
+
     if (quantity + otherItemsQuantity > currentStock) {
       Alert.alert(
-        'Estoque Insuficiente', 
+        'Estoque Insuficiente',
         `Quantidade solicitada (${quantity}) excede o estoque disponível.\nEstoque atual: ${currentStock}\nOutros itens no carrinho: ${otherItemsQuantity}`
       );
       return;
     }
-    
+
     dispatch(updateCartItem({ id: itemId, quantity }));
   };
 
   const calculateTotal = () => {
     const subtotal = cart.reduce((sum, item) => sum + item.total, 0);
-    return subtotal - discount;
+    const discountValue = unmaskMoney(discount);
+    return subtotal - discountValue;
   };
 
   const handleProcessSale = async () => {
@@ -144,11 +147,11 @@ const POSScreen: React.FC = () => {
     // Verificar se é pagamento em dinheiro e se o valor recebido é suficiente
     if (paymentMethod === 'dinheiro') {
       const total = calculateTotal();
-      const received = parseFloat(amountReceived) || 0;
-      
+      const received = unmaskMoney(amountReceived);
+
       if (received < total) {
         Alert.alert(
-          'Valor Insuficiente', 
+          'Valor Insuficiente',
           `O valor recebido (R$ ${received.toFixed(2)}) é menor que o total da venda (R$ ${total.toFixed(2)}).`
         );
         return;
@@ -175,7 +178,7 @@ const POSScreen: React.FC = () => {
       items: saleItems,
       seller: user,
       total: calculateTotal(),
-      discount,
+      discount: unmaskMoney(discount),
       paymentMethod: { type: paymentMethod },
       status: 'completed' as const,
       receiptSent: false,
@@ -186,33 +189,33 @@ const POSScreen: React.FC = () => {
     try {
       console.log('🚀 Enviando venda para o backend...');
       await dispatch(createSale(saleData)).unwrap();
-      
+
       // Atualizar estoque localmente para cada produto vendido (mais eficiente)
       cart.forEach(cartItem => {
         const newStock = cartItem.product.stock - cartItem.quantity;
-        dispatch(updateStock({ 
-          productId: cartItem.product.id, 
-          quantity: newStock 
+        dispatch(updateStock({
+          productId: cartItem.product.id,
+          quantity: newStock
         }));
       });
-      
+
       // Limpar carrinho primeiro, depois mostrar alerta
       dispatch(clearCart());
-      
+
       // Mostrar troco se for pagamento em dinheiro
-      const alertMessage = paymentMethod === 'dinheiro' 
+      const alertMessage = paymentMethod === 'dinheiro'
         ? `Venda realizada com sucesso!\n\nTroco: R$ ${calculateChange().toFixed(2)}`
         : 'Venda realizada com sucesso! O estoque foi atualizado automaticamente.';
-      
+
       Alert.alert(
-        'Sucesso', 
+        'Sucesso',
         alertMessage,
         [
           {
             text: 'OK',
             onPress: () => {
               setShowPaymentModal(false);
-              setDiscount(0);
+              setDiscount('');
               setAmountReceived('');
             }
           }
@@ -220,20 +223,20 @@ const POSScreen: React.FC = () => {
       );
     } catch (error: any) {
       console.error('💥 Erro ao processar venda:', error);
-      
+
       // Tratar diferentes tipos de erro
       let errorMessage = 'Erro ao processar a venda.';
-      
+
       if (typeof error === 'string') {
         errorMessage = error;
       } else if (error?.message) {
         errorMessage = error.message;
       }
-      
+
       // Alertas específicos para diferentes tipos de erro
       if (errorMessage.includes('Estoque insuficiente')) {
         Alert.alert(
-          'Estoque Insuficiente', 
+          'Estoque Insuficiente',
           errorMessage,
           [
             {
@@ -551,16 +554,16 @@ const POSScreen: React.FC = () => {
       fontWeight: 'bold',
       letterSpacing: 0.5,
     },
-    // Estilos para calculadora de troco - VERSÃO MELHORADA
+    // Estilos para calculadora de troco - ALINHADO COM DESIGN SYSTEM
     changeSection: {
-      backgroundColor: '#f8f9ff',
+      backgroundColor: theme.backgroundCard,
       borderRadius: 16,
       padding: 20,
       marginTop: 20,
       marginHorizontal: 4,
       borderWidth: 1,
-      borderColor: '#e8ecf7',
-      shadowColor: '#000',
+      borderColor: theme.borderColor,
+      shadowColor: theme.shadowColor,
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.1,
       shadowRadius: 8,
@@ -569,7 +572,7 @@ const POSScreen: React.FC = () => {
     changeSectionTitle: {
       fontSize: 20,
       fontWeight: 'bold',
-      color: '#2563eb',
+      color: theme.actionPrimary,
       marginBottom: 20,
       textAlign: 'center',
       letterSpacing: 0.5,
@@ -580,35 +583,35 @@ const POSScreen: React.FC = () => {
     changeLabel: {
       fontSize: 16,
       fontWeight: '600',
-      color: '#374151',
+      color: theme.textPrimary,
       marginBottom: 12,
       textAlign: 'center',
     },
     changeInput: {
-      backgroundColor: '#fff',
+      backgroundColor: theme.backgroundPrimary,
       borderRadius: 12,
       borderWidth: 2,
-      borderColor: '#3b82f6',
+      borderColor: theme.actionPrimary,
       padding: 18,
       fontSize: 24,
-      color: '#1f2937',
+      color: theme.textPrimary,
       fontWeight: 'bold',
       textAlign: 'center',
       minHeight: 60,
-      shadowColor: '#3b82f6',
+      shadowColor: theme.actionPrimary,
       shadowOffset: { width: 0, height: 2 },
       shadowOpacity: 0.1,
       shadowRadius: 4,
       elevation: 1,
     },
     changeResultContainer: {
-      backgroundColor: '#fff',
+      backgroundColor: theme.backgroundPrimary,
       borderRadius: 12,
       padding: 18,
       marginTop: 16,
       borderWidth: 1,
-      borderColor: '#e5e7eb',
-      shadowColor: '#000',
+      borderColor: theme.borderColor,
+      shadowColor: theme.shadowColor,
       shadowOffset: { width: 0, height: 2 },
       shadowOpacity: 0.05,
       shadowRadius: 4,
@@ -622,17 +625,17 @@ const POSScreen: React.FC = () => {
     changeResultLabel: {
       fontSize: 18,
       fontWeight: '600',
-      color: '#6b7280',
+      color: theme.textSecondary,
       display: 'flex',
       alignItems: 'center',
     },
     changeResultValue: {
       fontSize: 28,
       fontWeight: 'bold',
-      color: '#10b981',
+      color: theme.feedbackSuccess,
     },
     changeResultNegative: {
-      color: '#ef4444',
+      color: theme.feedbackAlert,
     },
     changeStatusIndicator: {
       paddingVertical: 6,
@@ -642,10 +645,10 @@ const POSScreen: React.FC = () => {
       alignSelf: 'center',
     },
     changeStatusPositive: {
-      backgroundColor: '#d1fae5',
+      backgroundColor: theme.feedbackSuccess + '20', // 20 = 12% opacity
     },
     changeStatusNegative: {
-      backgroundColor: '#fee2e2',
+      backgroundColor: theme.feedbackAlert + '20', // 20 = 12% opacity
     },
     changeStatusText: {
       fontSize: 12,
@@ -653,10 +656,10 @@ const POSScreen: React.FC = () => {
       textAlign: 'center',
     },
     changeStatusTextPositive: {
-      color: '#065f46',
+      color: theme.feedbackSuccess,
     },
     changeStatusTextNegative: {
-      color: '#991b1b',
+      color: theme.feedbackAlert,
     },
     quickAmountButtons: {
       flexDirection: 'row',
@@ -666,9 +669,9 @@ const POSScreen: React.FC = () => {
       gap: 8,
     },
     quickAmountButton: {
-      backgroundColor: '#fff',
+      backgroundColor: theme.backgroundPrimary,
       borderWidth: 2,
-      borderColor: '#e5e7eb',
+      borderColor: theme.borderColor,
       borderRadius: 10,
       paddingVertical: 12,
       paddingHorizontal: 8,
@@ -677,33 +680,33 @@ const POSScreen: React.FC = () => {
       alignItems: 'center',
       justifyContent: 'center',
       minHeight: 44,
-      shadowColor: '#000',
+      shadowColor: theme.shadowColor,
       shadowOffset: { width: 0, height: 1 },
       shadowOpacity: 0.05,
       shadowRadius: 2,
       elevation: 1,
     },
     quickAmountButtonActive: {
-      borderColor: '#3b82f6',
-      backgroundColor: '#eff6ff',
+      borderColor: theme.actionPrimary,
+      backgroundColor: theme.actionPrimary + '10', // 10 = 6% opacity
     },
     quickAmountText: {
       fontSize: 13,
-      color: '#374151',
+      color: theme.textPrimary,
       fontWeight: 'bold',
     },
     quickAmountTextActive: {
-      color: '#1d4ed8',
+      color: theme.actionPrimary,
     },
     quickAmountButtonsHeader: {
       fontSize: 14,
       fontWeight: '600',
-      color: '#6b7280',
+      color: theme.textSecondary,
       marginBottom: 8,
       textAlign: 'center',
     },
     totalDisplayContainer: {
-      backgroundColor: '#1f2937',
+      backgroundColor: theme.actionPrimary,
       borderRadius: 12,
       padding: 16,
       marginTop: 16,
@@ -711,13 +714,14 @@ const POSScreen: React.FC = () => {
     },
     totalDisplayLabel: {
       fontSize: 14,
-      color: '#9ca3af',
+      color: '#FFFFFF',
+      opacity: 0.8,
       marginBottom: 4,
     },
     totalDisplayValue: {
       fontSize: 24,
       fontWeight: 'bold',
-      color: '#fff',
+      color: '#FFFFFF',
     },
     scrollContainer: {
       flex: 1,
@@ -742,9 +746,9 @@ const POSScreen: React.FC = () => {
 
   const renderProduct = ({ item }: { item: Product }) => (
     <TouchableOpacity style={styles.productCard} onPress={() => handleAddToCart(item)}>
-      <Image 
-        source={{ uri: item.images.length > 0 ? item.images[0] : 'https://via.placeholder.com/80' }} 
-        style={styles.productImage} 
+      <Image
+        source={{ uri: item.images.length > 0 ? item.images[0] : 'https://via.placeholder.com/80' }}
+        style={styles.productImage}
       />
       <View style={styles.productInfo}>
         <Text style={styles.productName}>{item.name}</Text>
@@ -783,8 +787,8 @@ const POSScreen: React.FC = () => {
         <Ionicons name="search" size={20} color={theme.textSecondary} style={styles.searchIcon} />
         <TextInput
           style={styles.searchInput}
-                      placeholder="Buscar produtos..."
-            placeholderTextColor={theme.textSecondary}
+          placeholder="Buscar produtos..."
+          placeholderTextColor={theme.textSecondary}
           value={searchText}
           onChangeText={setSearchText}
         />
@@ -796,7 +800,7 @@ const POSScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.productList}
       />
-      
+
       <View style={styles.cartContainer}>
         <Text style={styles.cartTitle}>Carrinho</Text>
         <FlatList
@@ -807,12 +811,12 @@ const POSScreen: React.FC = () => {
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={<Text style={styles.emptyCartText}>O carrinho está vazio.</Text>}
         />
-        
+
         <View style={styles.cartSummary}>
           <View style={styles.totalRow}>
             <Text style={styles.totalText}>Total: R$ {calculateTotal().toFixed(2)}</Text>
           </View>
-          
+
           <View style={styles.actionButtons}>
             <TouchableOpacity
               style={styles.clearButton}
@@ -820,7 +824,7 @@ const POSScreen: React.FC = () => {
             >
               <Text style={styles.clearButtonText}>Limpar</Text>
             </TouchableOpacity>
-            
+
             <TouchableOpacity
               style={[styles.checkoutButton, cart.length === 0 && styles.disabledButton]}
               onPress={() => setShowPaymentModal(true)}
@@ -846,7 +850,7 @@ const POSScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
 
-          <ScrollView 
+          <ScrollView
             style={styles.scrollContainer}
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
@@ -882,38 +886,34 @@ const POSScreen: React.FC = () => {
                 ))}
               </View>
 
-              <Text style={styles.sectionTitle}>Desconto (R$)</Text>
-              <TextInput
-                style={styles.input}
-                value={discount.toString()}
-                onChangeText={(text) => setDiscount(parseFloat(text) || 0)}
-                placeholder="0,00"
-                placeholderTextColor={theme.textSecondary}
-                keyboardType="numeric"
+              <MaskedInput
+                label="Desconto (R$)"
+                value={discount}
+                onChangeText={(masked) => setDiscount(masked)}
+                maskType="money"
+                placeholder="R$ 0,00"
               />
 
               {/* Calculadora de Troco - só aparece para pagamento em dinheiro */}
               {paymentMethod === 'dinheiro' && (
                 <View style={styles.changeSection}>
                   <Text style={styles.changeSectionTitle}>💰 Calculadora de Troco</Text>
-                  
+
                   {/* Total da Venda */}
                   <View style={styles.totalDisplayContainer}>
                     <Text style={styles.totalDisplayLabel}>Total da Venda</Text>
                     <Text style={styles.totalDisplayValue}>R$ {calculateTotal().toFixed(2)}</Text>
                   </View>
-                  
+
                   <View style={styles.changeInputContainer}>
-                    <Text style={styles.changeLabel}>💵 Valor Recebido do Cliente</Text>
-                    <TextInput
-                      style={styles.changeInput}
+                    <MaskedInput
+                      label="💵 Valor Recebido do Cliente"
                       value={amountReceived}
-                      onChangeText={setAmountReceived}
+                      onChangeText={(masked) => setAmountReceived(masked)}
+                      maskType="money"
                       placeholder="R$ 0,00"
-                      placeholderTextColor="#9ca3af"
-                      keyboardType="numeric"
                     />
-                    
+
                     {/* Botões de valores rápidos */}
                     <Text style={styles.quickAmountButtonsHeader}>⚡ Valores Rápidos</Text>
                     <View style={styles.quickAmountButtons}>
@@ -923,7 +923,7 @@ const POSScreen: React.FC = () => {
                         { label: `R$ ${Math.ceil(calculateTotal() / 20) * 20}`, value: Math.ceil(calculateTotal() / 20) * 20 },
                         { label: `R$ ${Math.ceil(calculateTotal() / 50) * 50}`, value: Math.ceil(calculateTotal() / 50) * 50 },
                       ].map((item, index) => {
-                        const isActive = parseFloat(amountReceived) === item.value;
+                        const isActive = unmaskMoney(amountReceived) === item.value;
                         return (
                           <TouchableOpacity
                             key={index}
@@ -931,7 +931,7 @@ const POSScreen: React.FC = () => {
                               styles.quickAmountButton,
                               isActive && styles.quickAmountButtonActive
                             ]}
-                            onPress={() => setAmountReceived(item.value.toFixed(2))}
+                            onPress={() => setAmountReceived(maskMoney((item.value * 100).toFixed(0)))}
                           >
                             <Text style={[
                               styles.quickAmountText,
@@ -958,7 +958,7 @@ const POSScreen: React.FC = () => {
                         R$ {Math.abs(calculateChange()).toFixed(2)}
                       </Text>
                     </View>
-                    
+
                     {/* Indicador de Status */}
                     <View style={[
                       styles.changeStatusIndicator,
@@ -994,7 +994,7 @@ const POSScreen: React.FC = () => {
         </View>
       </Modal>
     </View>
-      );
-  };
+  );
+};
 
 export default POSScreen; 

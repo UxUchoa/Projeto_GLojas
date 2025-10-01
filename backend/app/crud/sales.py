@@ -3,30 +3,46 @@ from .. import models, schemas
 from typing import List
 from fastapi import HTTPException
 
-def get_sales(db: Session, skip: int = 0, limit: int = 100) -> List[models.Sale]:
+def get_sales(db: Session, user_id: int, skip: int = 0, limit: int = 100) -> List[models.Sale]:
+    """Lista apenas vendas do usuário autenticado"""
     return db.query(models.Sale)\
         .options(
             joinedload(models.Sale.items).joinedload(models.SaleItem.product),
             joinedload(models.Sale.items).joinedload(models.SaleItem.variation),
             joinedload(models.Sale.seller)
         )\
+        .filter(models.Sale.seller_id == user_id)\
         .offset(skip).limit(limit).all()
 
-def get_sale(db: Session, sale_id: int) -> models.Sale:
+def get_sale(db: Session, sale_id: int, user_id: int) -> models.Sale:
+    """Busca venda filtrando por user_id para garantir ownership"""
     return db.query(models.Sale)\
         .options(
             joinedload(models.Sale.items).joinedload(models.SaleItem.product),
             joinedload(models.Sale.items).joinedload(models.SaleItem.variation),
             joinedload(models.Sale.seller)
         )\
-        .filter(models.Sale.id == sale_id).first()
+        .filter(
+            models.Sale.id == sale_id,
+            models.Sale.seller_id == user_id
+        ).first()
 
-def create_sale(db: Session, sale: schemas.SaleCreate) -> models.Sale:
+def create_sale(db: Session, sale: schemas.SaleCreate, user_id: int) -> models.Sale:
+    """Cria venda para o usuário autenticado, verificando estoque apenas dos produtos do usuário"""
+    
     # Primeiro, verificar se há estoque suficiente para todos os produtos
     for item_data in sale.items:
-        product = db.query(models.Product).filter(models.Product.id == item_data.product_id).first()
+        # Buscar produto verificando que pertence ao usuário
+        product = db.query(models.Product).filter(
+            models.Product.id == item_data.product_id,
+            models.Product.user_id == user_id
+        ).first()
+        
         if not product:
-            raise HTTPException(status_code=404, detail=f"Produto com ID {item_data.product_id} não encontrado")
+            raise HTTPException(
+                status_code=404, 
+                detail=f"Produto com ID {item_data.product_id} não encontrado ou não pertence ao usuário"
+            )
         
         # Verificar estoque do produto principal
         available_stock = product.stock
@@ -58,7 +74,7 @@ def create_sale(db: Session, sale: schemas.SaleCreate) -> models.Sale:
     # Se chegou até aqui, todos os produtos têm estoque suficiente
     # Criar a venda
     sale_data = {
-        'seller_id': sale.seller_id,
+        'seller_id': user_id,  # Força o seller_id ser o usuário autenticado
         'total': sale.total,
         'discount': sale.discount,
         'payment_method': sale.payment_method,
@@ -84,7 +100,10 @@ def create_sale(db: Session, sale: schemas.SaleCreate) -> models.Sale:
         db.add(db_item)
         
         # Reduzir estoque
-        product = db.query(models.Product).filter(models.Product.id == item_data.product_id).first()
+        product = db.query(models.Product).filter(
+            models.Product.id == item_data.product_id,
+            models.Product.user_id == user_id
+        ).first()
         
         if item_data.variation_id:
             # Se há variação, reduzir estoque da variação
@@ -111,8 +130,9 @@ def create_sale(db: Session, sale: schemas.SaleCreate) -> models.Sale:
         )\
         .filter(models.Sale.id == db_sale.id).first()
 
-def update_sale(db: Session, sale_id: int, sale_update: schemas.SaleCreate) -> models.Sale:
-    db_sale = db.query(models.Sale).filter(models.Sale.id == sale_id).first()
+def update_sale(db: Session, sale_id: int, sale_update: schemas.SaleCreate, user_id: int) -> models.Sale:
+    """Atualiza venda verificando ownership"""
+    db_sale = get_sale(db, sale_id, user_id)
     if not db_sale:
         return None
     
@@ -139,14 +159,16 @@ def update_sale(db: Session, sale_id: int, sale_update: schemas.SaleCreate) -> m
     db.refresh(db_sale)
     return db_sale
 
-def delete_sale(db: Session, sale_id: int) -> bool:
+def delete_sale(db: Session, sale_id: int, user_id: int) -> bool:
+    """Deleta venda verificando ownership"""
+    db_sale = get_sale(db, sale_id, user_id)
+    if not db_sale:
+        return False
+    
     # Primeiro deletar os itens da venda
     db.query(models.SaleItem).filter(models.SaleItem.sale_id == sale_id).delete()
     
     # Depois deletar a venda
-    db_sale = db.query(models.Sale).filter(models.Sale.id == sale_id).first()
-    if db_sale:
-        db.delete(db_sale)
-        db.commit()
-        return True
-    return False 
+    db.delete(db_sale)
+    db.commit()
+    return True

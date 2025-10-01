@@ -13,6 +13,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { useTheme } from '../../context/ThemeContext';
 import { AppDispatch, RootState } from '../../store';
 import { createSupplier, updateSupplier } from '../../store/slices/supplierSlice';
+import MaskedInput from '../../components/MaskedInput';
 
 const SupplierFormScreen: React.FC = () => {
   const navigation = useNavigation();
@@ -20,11 +21,11 @@ const SupplierFormScreen: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
   const { theme } = useTheme();
   const { suppliers } = useSelector((state: RootState) => state.suppliers);
-  
+
   const { supplierId, supplier: supplierParam } = route.params as { supplierId?: string; supplier?: any } || {};
   const isEditing = !!(supplierId || supplierParam);
   const supplier = supplierParam || (supplierId ? suppliers.find(s => s.id === supplierId) : null);
-  
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -71,12 +72,12 @@ const SupplierFormScreen: React.FC = () => {
       Alert.alert('Erro', 'Nome da empresa é obrigatório');
       return false;
     }
-    
+
     if (!formData.contact.trim()) {
       Alert.alert('Erro', 'Nome do contato é obrigatório');
       return false;
     }
-    
+
     return true;
   };
 
@@ -102,11 +103,11 @@ const SupplierFormScreen: React.FC = () => {
 
     try {
       if (isEditing && supplier) {
-        await dispatch(updateSupplier({ 
-        id: supplier.id, 
-        ...supplierData,
-        createdAt: supplier.createdAt || new Date().toISOString()
-      })).unwrap();
+        await dispatch(updateSupplier({
+          id: supplier.id,
+          ...supplierData,
+          createdAt: supplier.createdAt || new Date().toISOString()
+        })).unwrap();
         Alert.alert('Sucesso', 'Fornecedor atualizado com sucesso!');
       } else {
         await dispatch(createSupplier(supplierData)).unwrap();
@@ -180,18 +181,15 @@ const SupplierFormScreen: React.FC = () => {
     },
     cancelButton: {
       flex: 1,
-      backgroundColor: theme.textSecondary,
+      backgroundColor: 'transparent',
       paddingVertical: 14,
       borderRadius: 8,
       alignItems: 'center',
-      elevation: 1,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.1,
-      shadowRadius: 3.84,
+      borderWidth: 2,
+      borderColor: theme.borderColor,
     },
     cancelButtonText: {
-      color: '#FFFFFF',
+      color: theme.textPrimary,
       fontSize: 16,
       fontWeight: '600',
     },
@@ -220,7 +218,7 @@ const SupplierFormScreen: React.FC = () => {
         {/* Informações Básicas */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Informações da Empresa</Text>
-          
+
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Nome da Empresa *</Text>
             <TextInput
@@ -233,17 +231,13 @@ const SupplierFormScreen: React.FC = () => {
             />
           </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>CNPJ</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.cnpj}
-              onChangeText={(text) => handleInputChange('cnpj', text)}
-              placeholder="00.000.000/0001-00"
-              placeholderTextColor={theme.textSecondary}
-              keyboardType="numeric"
-            />
-          </View>
+          <MaskedInput
+            label="CNPJ"
+            value={formData.cnpj}
+            onChangeText={(masked) => handleInputChange('cnpj', masked)}
+            maskType="cnpj"
+            placeholder="00.000.000/0001-00"
+          />
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>E-mail</Text>
@@ -259,23 +253,19 @@ const SupplierFormScreen: React.FC = () => {
             />
           </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Telefone</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.phone}
-              onChangeText={(text) => handleInputChange('phone', text)}
-              placeholder="(11) 99999-9999"
-              placeholderTextColor={theme.textSecondary}
-              keyboardType="phone-pad"
-            />
-          </View>
+          <MaskedInput
+            label="Telefone"
+            value={formData.phone}
+            onChangeText={(masked) => handleInputChange('phone', masked)}
+            maskType="phone"
+            placeholder="(11) 99999-9999"
+          />
         </View>
 
         {/* Contato Responsável */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Contato Responsável</Text>
-          
+
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Nome do Contato *</Text>
             <TextInput
@@ -292,7 +282,7 @@ const SupplierFormScreen: React.FC = () => {
         {/* Endereço */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Endereço</Text>
-          
+
           <View style={styles.row}>
             <View style={[styles.inputGroup, styles.flex3]}>
               <Text style={styles.label}>Rua</Text>
@@ -370,17 +360,13 @@ const SupplierFormScreen: React.FC = () => {
             </View>
           </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>CEP</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.zipCode}
-              onChangeText={(text) => handleInputChange('zipCode', text)}
-              placeholder="00000-000"
-              placeholderTextColor={theme.textSecondary}
-              keyboardType="numeric"
-            />
-          </View>
+          <MaskedInput
+            label="CEP"
+            value={formData.zipCode}
+            onChangeText={(masked) => handleInputChange('zipCode', masked)}
+            maskType="cep"
+            placeholder="00000-000"
+          />
         </View>
 
         {/* Botões */}

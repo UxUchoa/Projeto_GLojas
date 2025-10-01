@@ -8,6 +8,7 @@ import {
   TextInput,
   Alert,
   RefreshControl,
+  Image,
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
@@ -22,7 +23,7 @@ const InventoryScreen: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
   const { theme } = useTheme();
   const { products, isLoading } = useSelector((state: RootState) => state.products);
-  
+
   const [searchText, setSearchText] = useState('');
   const [filterCategory, setFilterCategory] = useState('all');
   const [refreshing, setRefreshing] = useState(false);
@@ -39,7 +40,7 @@ const InventoryScreen: React.FC = () => {
 
   const filteredProducts = products.filter(product => {
     const matchesSearch = product.name.toLowerCase().includes(searchText.toLowerCase()) ||
-                         product.sku.toLowerCase().includes(searchText.toLowerCase());
+      product.sku.toLowerCase().includes(searchText.toLowerCase());
     const matchesCategory = filterCategory === 'all' || product.category === filterCategory;
     return matchesSearch && matchesCategory;
   });
@@ -80,45 +81,53 @@ const InventoryScreen: React.FC = () => {
 
   const renderProduct = ({ item }: { item: Product }) => {
     const stockStatus = getStockStatus(item.stock);
-    
+
     return (
       <View style={styles.productCard}>
-        <View style={styles.productHeader}>
-          <View style={styles.productBasicInfo}>
-            <Text style={styles.productName}>{item.name}</Text>
-            <Text style={styles.productSku}>SKU: {item.sku}</Text>
-            <Text style={styles.productCategory}>{item.category}</Text>
-          </View>
-          <View style={styles.productActions}>
-            <TouchableOpacity
-              style={styles.actionButton}
-              onPress={() => handleEditProduct(item)}
-            >
-              <Ionicons name="pencil" size={20} color={theme.actionPrimary} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.actionButton}
-              onPress={() => handleDeleteProduct(item)}
-            >
-              <Ionicons name="trash" size={20} color={theme.colorDanger} />
-            </TouchableOpacity>
-          </View>
-        </View>
+        <View style={styles.productInfoContainer}>
+          <Image
+            source={{ uri: item.images && item.images.length > 0 ? item.images[0] : 'https://via.placeholder.com/80' }}
+            style={styles.productImage}
+          />
+          <View style={styles.productTextInfo}>
+            <View style={styles.productHeader}>
+              <View style={styles.productBasicInfo}>
+                <Text style={styles.productName}>{item.name}</Text>
+                <Text style={styles.productSku}>SKU: {item.sku}</Text>
+                <Text style={styles.productCategory}>{item.category}</Text>
+              </View>
+              <View style={styles.productActions}>
+                <TouchableOpacity
+                  style={styles.actionButton}
+                  onPress={() => handleEditProduct(item)}
+                >
+                  <Ionicons name="pencil" size={20} color={theme.actionPrimary} />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.actionButton}
+                  onPress={() => handleDeleteProduct(item)}
+                >
+                  <Ionicons name="trash" size={20} color={theme.colorDanger} />
+                </TouchableOpacity>
+              </View>
+            </View>
 
-        <View style={styles.productDetails}>
-          <View style={styles.priceInfo}>
-            <Text style={styles.priceLabel}>Preço de Venda:</Text>
-            <Text style={styles.priceValue}>R$ {item.price.toFixed(2)}</Text>
-          </View>
-          <View style={styles.priceInfo}>
-            <Text style={styles.priceLabel}>Preço de Custo:</Text>
-            <Text style={styles.priceValue}>R$ {item.cost.toFixed(2)}</Text>
-          </View>
-          <View style={styles.marginInfo}>
-            <Text style={styles.marginLabel}>Margem:</Text>
-            <Text style={styles.marginValue}>
-              {(((item.price - item.cost) / item.cost) * 100).toFixed(1)}%
-            </Text>
+            <View style={styles.productDetails}>
+              <View style={styles.priceInfo}>
+                <Text style={styles.priceLabel}>Preço de Venda:</Text>
+                <Text style={styles.priceValue}>R$ {item.price.toFixed(2)}</Text>
+              </View>
+              <View style={styles.priceInfo}>
+                <Text style={styles.priceLabel}>Preço de Custo:</Text>
+                <Text style={styles.priceValue}>R$ {item.cost.toFixed(2)}</Text>
+              </View>
+              <View style={styles.marginInfo}>
+                <Text style={styles.marginLabel}>Margem:</Text>
+                <Text style={styles.marginValue}>
+                  {(((item.price - item.cost) / item.cost) * 100).toFixed(1)}%
+                </Text>
+              </View>
+            </View>
           </View>
         </View>
 
@@ -266,6 +275,20 @@ const InventoryScreen: React.FC = () => {
       shadowOpacity: 0.1,
       shadowRadius: 3.84,
       elevation: 1,
+    },
+    productInfoContainer: {
+      flexDirection: 'row',
+      marginBottom: 12,
+    },
+    productImage: {
+      width: 80,
+      height: 80,
+      borderRadius: 8,
+      marginRight: 16,
+      backgroundColor: '#f0f0f0',
+    },
+    productTextInfo: {
+      flex: 1,
     },
     productHeader: {
       flexDirection: 'row',
@@ -415,7 +438,7 @@ const InventoryScreen: React.FC = () => {
             onChangeText={setSearchText}
           />
         </View>
-        
+
         <TouchableOpacity style={styles.addButton} onPress={handleAddProduct}>
           <Ionicons name="add" size={24} color="#fff" />
           <Text style={styles.addButtonText}>Produto</Text>

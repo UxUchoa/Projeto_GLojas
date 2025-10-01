@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, field_validator
 from typing import List, Optional
 from datetime import datetime
 from .models import RoleEnum
@@ -18,7 +18,7 @@ class ProductBase(BaseModel):
     sku: str
     category: str
     stock: int
-    images: Optional[str] = None
+    images: Optional[List[str]] = []
     is_active: bool = True
 
 
@@ -70,6 +70,16 @@ class ProductVariationCreate(ProductVariationBase):
 
 class ProductCreate(ProductBase):
     variations: List[ProductVariationCreate] = []
+    
+    @field_validator('images', mode='before')
+    @classmethod
+    def convert_images_for_db(cls, v):
+        """Garante que images seja uma lista antes de processar"""
+        if isinstance(v, str):
+            return v.split(',') if v else []
+        elif v is None or v == '':
+            return []
+        return v  # Já é uma lista
 
 
 
@@ -99,6 +109,16 @@ class Product(ProductBase):
     updated_at: Optional[datetime] = None
     variations: List[ProductVariation] = []
 
+    @field_validator('images', mode='before')
+    @classmethod
+    def convert_images_to_list(cls, v):
+        """Converte images de string (do banco) para lista (para a API)"""
+        if isinstance(v, str):
+            return v.split(',') if v else []
+        elif v is None or v == '':
+            return []
+        return v  # Já é uma lista
+
     class Config:
         from_attributes = True
 
@@ -114,6 +134,7 @@ class Supplier(SupplierBase):
 class User(UserBase):
     id: int
     is_active: bool
+    is_verified: bool = False
     created_at: datetime
 
     class Config:
@@ -143,3 +164,48 @@ class Expense(ExpenseBase):
 
     class Config:
         from_attributes = True
+
+# ==============================================
+# SCHEMAS DE AUTENTICAÇÃO
+# ==============================================
+
+class UserRegister(BaseModel):
+    """Schema para registro de novo usuário"""
+    name: str
+    email: EmailStr
+    password: str
+
+class UserLogin(BaseModel):
+    """Schema para login"""
+    email: EmailStr
+    password: str
+
+class VerifyEmail(BaseModel):
+    """Schema para verificação de email"""
+    email: EmailStr
+    otp_code: str
+
+class ResendOTP(BaseModel):
+    """Schema para reenviar OTP"""
+    email: EmailStr
+
+class ForgotPassword(BaseModel):
+    """Schema para solicitar reset de senha"""
+    email: EmailStr
+
+class ResetPassword(BaseModel):
+    """Schema para resetar senha"""
+    email: EmailStr
+    reset_token: str
+    new_password: str
+
+class Token(BaseModel):
+    """Schema para resposta de token JWT"""
+    access_token: str
+    token_type: str
+    user: User
+
+class ChangePassword(BaseModel):
+    """Schema para mudar senha (usuário logado)"""
+    current_password: str
+    new_password: str

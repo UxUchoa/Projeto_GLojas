@@ -1,9 +1,12 @@
 export interface User {
-  id: string;
+  id: string | number;
   name: string;
   email: string;
   role: 'admin' | 'vendedor';
-  createdAt: string;
+  is_active?: boolean;
+  is_verified?: boolean;
+  created_at?: string;
+  createdAt?: string;
 }
 
 export interface Product {

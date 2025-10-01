@@ -19,8 +19,13 @@ class User(Base):
     hashed_password = Column(String)
     role = Column(SQLAlchemyEnum(RoleEnum))
     is_active = Column(Boolean, default=True)
+    is_verified = Column(Boolean, default=False)  # Email verificado
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     
+    # Relationships - cada usuário tem seus próprios dados
+    products = relationship("Product", back_populates="user")
+    suppliers = relationship("Supplier", back_populates="user")
+    expenses = relationship("Expense", back_populates="user")
     sales = relationship("Sale", back_populates="seller")
 
 class Product(Base):
@@ -30,14 +35,18 @@ class Product(Base):
     description = Column(String)
     price = Column(Float)
     cost = Column(Float)
-    sku = Column(String, unique=True, index=True)
+    sku = Column(String, index=True)
     category = Column(String)
     stock = Column(Integer)
     images = Column(String) # Store as comma-separated URLs or JSON string
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
-
+    
+    # Cada produto pertence a um usuário
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    
+    user = relationship("User", back_populates="products")
     variations = relationship("ProductVariation", back_populates="product")
 
 class ProductVariation(Base):
@@ -70,6 +79,11 @@ class Supplier(Base):
     city = Column(String, nullable=True)
     state = Column(String, nullable=True)
     zip_code = Column(String, nullable=True)
+    
+    # Cada fornecedor pertence a um usuário
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    
+    user = relationship("User", back_populates="suppliers")
 
 class Sale(Base):
     __tablename__ = "sales"
@@ -111,3 +125,28 @@ class Expense(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     supplier_id = Column(Integer, ForeignKey("suppliers.id"), nullable=True)
+    
+    # Cada despesa pertence a um usuário
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    
+    user = relationship("User", back_populates="expenses")
+
+class EmailVerification(Base):
+    """Armazena códigos OTP para verificação de email"""
+    __tablename__ = "email_verifications"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"))
+    otp_code = Column(String, index=True)  # Código de 6 dígitos
+    expires_at = Column(DateTime(timezone=True))  # Expira em 10 minutos
+    is_used = Column(Boolean, default=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class PasswordReset(Base):
+    """Armazena tokens para reset de senha"""
+    __tablename__ = "password_resets"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"))
+    reset_token = Column(String, unique=True, index=True)  # Token único
+    expires_at = Column(DateTime(timezone=True))  # Expira em 1 hora
+    is_used = Column(Boolean, default=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
