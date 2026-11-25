@@ -1,3 +1,119 @@
+# 🏪 GLojas — Multi-store POS system
+
+<div align="center">
+
+![React Native](https://img.shields.io/badge/React_Native-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-07405E?style=for-the-badge&logo=sqlite&logoColor=white)
+
+**A complete point-of-sale (POS) and inventory system built as a multi-store marketplace**
+
+[🇧🇷 Leia em português](#-português)
+
+</div>
+
+---
+
+## 📖 About
+
+**GLojas** is a mobile **POS** and **inventory management** app where each seller runs their own store with fully isolated inventory, suppliers, expenses and sales.
+
+- Independent management of multiple stores on one platform
+- Per-seller inventory control
+- Full authentication with e-mail verification
+- POS with automatic change calculation
+- Per-store finances and reports
+- Modern, responsive mobile UI
+
+## ✨ Features
+
+- **Authentication:** sign-up with strong-password validation, 6-digit OTP e-mail verification, JWT login, password reset by e-mail and mandatory auth on protected routes.
+- **Point of sale:** fast sales screen, automatic change, multiple payment methods (cash, card, PIX), full sales history and receipts.
+- **Inventory:** products with images, variations (color, size, model), real-time stock, low-stock alerts and categories.
+- **Suppliers (CRM):** supplier records with purchase history, contact and address.
+- **Finances:** expenses, sales and profit reports, a metrics dashboard and best-selling products.
+- **Design system:** light theme "Sonho Pastel" 🌸 and dark theme "Céu Estrelado Kawaii" 🌙, reusable components and responsive UI.
+- **Multi-store:** every seller has their own products, suppliers, expenses and sales, fully isolated by user.
+
+## 🛠️ Tech
+
+**Mobile:** React Native, Expo, TypeScript, Redux Toolkit, React Navigation, Expo Image Picker and Expo Secure Store.
+**API:** FastAPI, SQLAlchemy, SQLite, Pydantic, Passlib + bcrypt, python-jose (JWT) and SMTP via Brevo.
+
+## 🚀 Getting started
+
+Requirements: Node.js 14+, Python 3.8+, Expo CLI and Git.
+
+```bash
+git clone https://github.com/UxUchoa/Projeto_GLojas.git
+cd Projeto_GLojas
+
+# Backend (FastAPI) — http://localhost:8000
+cd backend
+python -m venv venv
+.\venv\Scripts\Activate.ps1        # Linux/Mac: source venv/bin/activate
+pip install -r requirements.txt
+python create_database.py
+python run_server.py
+
+# Mobile app (in another terminal, from the project root)
+npm install
+npx expo start
+```
+
+**E-mail (optional):** for real verification e-mails, create a free [Brevo](https://www.brevo.com/) account and set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME` and `DEV_MODE=False` in `backend/.env`. In dev mode the OTP code is printed in the backend console.
+
+## 📱 Using it
+
+1. **Sign up** (name, e-mail, strong 8–72 character password), **verify** with the 6-digit code and **log in**.
+2. **Add a product** in **Inventory → +**: name, description, price, cost, SKU, category, stock and an optional image.
+3. **Make a sale** in **POS**: pick products and quantities, choose the payment method, enter the cash received and the app calculates the change.
+4. **Suppliers → +** to register suppliers; **Finances** for sales, expenses, profit, best sellers and charts.
+
+## 📁 Structure
+
+```text
+backend/app/routers/   auth, products, sales, suppliers, expenses
+backend/app/           crud, SQLAlchemy models, Pydantic schemas, DB config, JWT and e-mail services
+src/screens/           auth, pos, inventory, crm, financial, settings
+src/store/             Redux slices
+src/navigation/        App, Auth and Main navigators
+src/context/           light/dark theme
+```
+
+## 🔒 Security
+
+bcrypt password hashing, 7-day JWTs stored in SecureStore, mandatory e-mail verification and single-use reset tokens. Every query is filtered by `user_id` with ownership checks (unauthorized access returns 404), validation on both ends, rate limiting and SQL injection protection through the ORM.
+
+Data model: a **User** has many **Products** (each with **Variations**), **Suppliers**, **Expenses** and **Sales** (each with **SaleItems**), all isolated per user.
+
+## 🧪 Testing store isolation
+
+Create user A, add a product, log out, create user B and check that B sees none of A's products, stock or sales.
+
+## 🐛 Troubleshooting
+
+- **401 Unauthorized:** invalid or expired JWT; log out and in again.
+- **403 Forbidden:** e-mail not verified; enter the OTP code.
+- **Products missing:** they belong to another user.
+- **Backend unreachable:** start it with `python run_server.py` in `backend/` with the venv active.
+
+More docs: [e-mail setup](backend/EMAIL_SETUP.md), [backend testing guide](backend/TESTING_GUIDE.md), [Brevo SMTP](backend/BREVO_SETUP_GUIDE.md) and [multi-store](backend/MULTI_STORE_SETUP.md).
+
+## 🗺️ Roadmap
+
+Interactive dashboard charts, PDF/Excel export, push notifications, offline mode with sync, thermal printers, public API, web app, multiple languages, a public marketplace and subscription plans.
+
+## 📄 License
+
+MIT · Developed by **Lucas Uchôa**
+
+---
+
+## 🇧🇷 Português
+
 # 🏪 GLojas - Sistema Multi-Loja com PDV
 
 <div align="center">
@@ -121,8 +237,8 @@
 ### 1️⃣ Clone o Repositório
 
 ```bash
-git clone https://github.com/seu-usuario/projeto-glojas.git
-cd projeto-glojas
+git clone https://github.com/UxUchoa/Projeto_GLojas.git
+cd Projeto_GLojas
 ```
 
 ### 2️⃣ Backend (FastAPI)
